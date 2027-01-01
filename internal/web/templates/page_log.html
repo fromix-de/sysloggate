@@ -1,0 +1,44 @@
+{{define "heading"}}{{template "noheading"}}{{end}}
+{{define "content"}}
+<header class="page-head">
+  <h1>{{.L.T "nav.log"}}</h1>
+  {{if .Data.Live}}
+  <span class="log-live">
+    <span class="live" data-live-indicator data-label-running="{{.L.T "log.running"}}" data-label-paused="{{.L.T "log.paused"}}" data-label-offline="{{.L.T "log.offline"}}">{{.L.T "log.running"}}</span>
+    <button type="button" class="small-button" data-live-pause data-label-pause="{{.L.T "log.pause"}}" data-label-resume="{{.L.T "log.resume"}}" hidden>{{.L.T "log.pause"}}</button>
+  </span>
+  {{else}}<span class="sub">{{.L.T "log.not_live"}}</span>{{end}}
+</header>
+{{template "logtabs" .}}
+{{$f := .Data.Filter}}
+<form class="log-filters" method="get" action="/log" data-autosubmit>
+  <select name="show" aria-label="{{.L.T "log.show"}}">
+    <option value="">{{.L.T "log.show_all"}}</option>
+    <option value="rejected"{{if eq $f.Show "rejected"}} selected{{end}}>{{.L.T "log.show_rejected"}}</option>
+    {{range .Data.Verdicts}}<option value="{{.}}"{{if eq (print .) $f.Show}} selected{{end}}>{{$.L.T "log.show_only" ($.L.T (printf "verdict.%s" .))}}</option>{{end}}
+  </select>
+  <select name="client" aria-label="{{.L.T "log.client"}}">
+    <option value="">{{.L.T "log.all_hosts"}}</option>
+    {{if and $f.Address (not .Data.AddressKnown)}}<option value="{{$f.Address}}" selected>{{$f.Address}}</option>{{end}}
+    {{range .Data.Sources}}<option value="{{.Address}}"{{if eq .Address $f.Address}} selected{{end}}>{{.DisplayName}}{{if ne .DisplayName .Address}} ({{.Address}}){{end}}</option>{{end}}
+  </select>
+  <input type="search" name="q" value="{{$f.Search}}" maxlength="200" aria-label="{{.L.T "log.search"}}" placeholder="{{.L.T "log.search_placeholder"}}">
+  <button>{{.L.T "action.filter"}}</button>
+</form>
+{{template "reveal" (valuectx . .Data.Reveal)}}
+{{if and $f.Search (not .Data.Reveal.Active)}}<p class="hint">{{.L.T "reveal.search"}}</p>{{end}}
+
+<div class="table-wrap">
+<table class="log stream">
+  {{template "loghead" .}}
+  <tbody{{if .Data.Live}} data-live="{{.Data.LiveURL}}" data-max-rows="{{.Data.MaxRows}}"{{end}}>
+    {{$prev := ""}}
+    {{range .Data.Rows}}{{$m := minute .Time}}{{if ne $m $prev}}<tr class="minute" data-minute="{{$m}}"><td colspan="8"><span>{{$m}}</span></td></tr>{{end}}{{$prev = $m}}{{template "logrow" (rowctx $ .)}}{{end}}
+  </tbody>
+</table>
+</div>
+{{template "deliveryhelp" .}}
+<p class="hint">{{.L.T (printf "keep.hint.%s" .Data.KeepAccepted)}}</p>
+{{if not .Data.Rows}}<p class="empty">{{.L.T "log.empty"}}</p>{{end}}
+{{with .Data.OlderURL}}<p><a href="{{.}}">{{$.L.T "action.older"}}</a></p>{{end}}
+{{end}}

@@ -1,0 +1,115 @@
+{{/* producttab shows the settings tabs of syslogGate. */}}
+{{define "producttab"}}{{$d := .Data}}{{$x := $d.Extra}}
+{{if eq $d.Tab "messages"}}
+<form method="post" action="/settings/messages" class="card" data-draft>{{template "csrf" .}}<input type="hidden" name="_draft" value="1"><input type="hidden" name="_title" value="{{.L.T "settings.tab.messages"}}">
+  {{if $x.NoTarget}}<div class="banner error" role="alert">{{.L.T "settings.messages_no_target"}}</div>{{end}}
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr><th scope="row"><label for="keep_accepted">{{.L.T "settings.keep_accepted"}}</label><span class="note">{{.L.T "settings.note.keep_accepted"}}</span></th>
+        <td><select id="keep_accepted" name="keep_accepted">{{range keepchoices}}<option value="{{.}}"{{if eq . $x.Values.Messages.KeepAccepted}} selected{{end}}>{{$.L.T (printf "keep.%s" .)}}</option>{{end}}</select></td></tr>
+      <tr><th scope="row">{{.L.T "settings.keep_rejected"}}<span class="note">{{.L.T "settings.note.keep_rejected"}}</span></th>
+        <td>{{.L.T "settings.days" $x.Values.Retention.LogDays}} · <a href="/settings?tab=retention">{{.L.T "settings.tab.retention"}}</a></td></tr>
+    </tbody>
+  </table>
+  {{template "savebar" .}}
+</form>
+{{end}}
+{{if eq $d.Tab "listeners"}}
+<section class="card">
+  <div class="section-head"><h2>{{.L.T "settings.tab.listeners"}}</h2><p class="hint">{{.L.T "listener.intro"}}</p></div>
+  {{if not $x.Table.Rows}}<div class="flash error" role="alert">{{.L.T "listener.empty"}}</div>{{end}}
+  {{.EditTable $x.Table}}
+</section>
+{{end}}
+{{if eq $d.Tab "targets"}}
+<section class="card">
+  <div class="section-head"><h2>{{.L.T "settings.tab.targets"}}</h2><p class="hint">{{.L.T "target.intro"}}</p></div>
+  {{if not $x.Table.Rows}}<div class="flash error" role="alert">{{.L.T "target.empty"}}</div>{{end}}
+  {{.EditTable $x.Table}}
+</section>
+{{if $x.Rows}}
+<section class="card">
+  <div class="section-head"><h2>{{.L.T "target.delivery"}}</h2><p class="hint">{{.L.T "target.stats_hint"}}</p></div>
+  {{with $x.StatsError}}<div class="flash error" role="alert">{{$.L.T "target.stats_error"}} <span class="mono">{{.}}</span></div>{{end}}
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>{{.L.T "field.name"}}</th><th class="num">{{.L.T "target.written"}}</th><th class="num">{{.L.T "target.queued"}}</th><th class="num">{{.L.T "target.dropped"}}</th></tr></thead>
+    <tbody>
+    {{range $x.Rows}}<tr>
+      <td class="strong">{{.Name}}</td>
+      {{if .HasStats}}<td class="num">{{count $.L .Stats.Written}}</td><td class="num">{{count $.L .Stats.Queued}}</td><td class="num{{if .Stats.Dropped}} deny-text{{end}}">{{count $.L .Stats.Dropped}}</td>
+      {{else}}<td class="num">–</td><td class="num">–</td><td class="num">–</td>{{end}}
+    </tr>{{end}}
+    </tbody>
+  </table>
+  </div>
+</section>
+{{end}}
+{{end}}
+{{if eq $d.Tab "certificates"}}{{template "certificatestab" .}}{{end}}
+{{if eq $d.Tab "anomalies"}}
+{{$a := $x.Values.Anomalies}}{{$std := $x.Defaults.Anomalies}}
+<form method="post" action="/settings/anomalies" class="card" data-draft>{{template "csrf" .}}<input type="hidden" name="_draft" value="1"><input type="hidden" name="_title" value="{{.L.T "settings.tab.anomalies"}}">
+  <p class="hint info">{{.L.T "settings.anomalies_hint"}}</p>
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      {{template "indicator" (indicatorctx . "rate_spike" $a.RateSpike.Enabled nil)}}
+      {{template "indicator" (indicatorctx . "discard_rise" $a.DiscardRise.Enabled nil)}}
+      {{template "indicator" (indicatorctx . "unusual_class" $a.UnusualClass.Enabled nil)}}
+      {{template "indicator" (indicatorctx . "unusual_hour" $a.UnusualHour.Enabled nil)}}
+      {{template "indicator" (indicatorctx . "blocked_listeners" $a.BlockedListeners.Enabled nil)}}
+      {{template "indicator" (indicatorctx . "silent_hosts" $a.SilentHosts.Enabled nil)}}
+    </tbody>
+  </table>
+  <details class="advanced">{{.Advanced}}
+  <table class="matrix thresholds">
+    <colgroup><col class="key"><col class="min-count"><col class="days"><col class="factor"></colgroup>
+    <thead><tr><th scope="col">{{.L.T "settings.col.indicator"}}</th><th scope="col">{{.L.T "settings.col.min_count"}}</th><th scope="col">{{.L.T "settings.col.period"}}</th><th scope="col">{{.L.T "settings.factor"}}</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><strong>{{.L.T "anomaly.rate_spike.title"}}</strong></th>
+        {{template "mincount" (indicatorctx . "rate_spike" $a.RateSpike.MinMessages $std.RateSpike.MinMessages)}}{{template "baseline" (indicatorctx . "rate_spike" $a.RateSpike.BaselineDays $std.RateSpike.BaselineDays)}}{{template "factor" (indicatorctx . "rate_spike" $a.RateSpike.Factor $std.RateSpike.Factor)}}</tr>
+      <tr><th scope="row"><strong>{{.L.T "anomaly.discard_rise.title"}}</strong></th>
+        {{template "mincount" (indicatorctx . "discard_rise" $a.DiscardRise.MinMessages $std.DiscardRise.MinMessages)}}{{template "baseline" (indicatorctx . "discard_rise" $a.DiscardRise.BaselineDays $std.DiscardRise.BaselineDays)}}{{template "factor" (indicatorctx . "discard_rise" $a.DiscardRise.Factor $std.DiscardRise.Factor)}}</tr>
+      <tr><th scope="row"><strong>{{.L.T "anomaly.unusual_class.title"}}</strong></th>
+        {{template "mincount" (indicatorctx . "unusual_class" $a.UnusualClass.MinMessages $std.UnusualClass.MinMessages)}}{{template "baseline" (indicatorctx . "unusual_class" $a.UnusualClass.BaselineDays $std.UnusualClass.BaselineDays)}}<td class="empty"></td></tr>
+      <tr><th scope="row"><strong>{{.L.T "anomaly.unusual_hour.title"}}</strong></th>
+        {{template "mincount" (indicatorctx . "unusual_hour" $a.UnusualHour.MinMessages $std.UnusualHour.MinMessages)}}{{template "baseline" (indicatorctx . "unusual_hour" $a.UnusualHour.BaselineDays $std.UnusualHour.BaselineDays)}}<td class="empty"></td></tr>
+      <tr><th scope="row"><strong>{{.L.T "anomaly.blocked_listeners.title"}}</strong></th>
+        {{template "mincount" (indicatorctx . "blocked_listeners" $a.BlockedListeners.MinMessages $std.BlockedListeners.MinMessages)}}<td class="empty"></td><td class="empty"></td></tr>
+      <tr><th scope="row"><strong>{{.L.T "anomaly.silent_hosts.title"}}</strong></th>
+        <td class="empty"></td>
+        <td data-label="{{.L.T "settings.col.period"}}"><span class="field"><input type="number" name="silent_hosts_hours" value="{{$a.SilentHosts.Hours}}" data-default="{{$std.SilentHosts.Hours}}" min="1" required class="num" aria-label="{{.L.T "settings.silent_hours"}}"><span class="unit">{{.L.T "settings.unit.silent"}}</span></span></td>
+        <td class="empty"></td></tr>
+      <tr>
+        <th scope="row"><strong>{{.L.T "settings.certificate_warning"}}</strong><span class="note">{{.L.T "settings.note.certificate_warning"}}</span></th>
+        <td class="empty"></td>
+        <td data-label="{{.L.T "settings.col.period"}}"><span class="field"><input type="number" name="certificate_warn_days" value="{{$a.Certificate.WarnDays}}" data-default="{{$std.Certificate.WarnDays}}" min="1" max="365" required class="num" aria-label="{{.L.T "settings.warn_days"}}"><span class="unit">{{.L.T "settings.unit.before_expiry"}}</span></span></td>
+        <td class="empty"></td>
+      </tr>
+    </tbody>
+  </table>
+  </details>
+  {{template "savebar" .}}
+</form>
+<section class="card">
+  <div class="section-head"><h2>{{.L.T "anomaly.exclusions"}}</h2>
+  <p class="hint">{{.L.T "anomaly.exclusions_hint"}}</p></div>
+  {{if $x.Exclusions}}{{template "reactionrows" reactionlist . $x.Exclusions true "/settings?tab=anomalies"}}{{else}}<p class="empty">{{.L.T "anomaly.exclusions_none"}}</p>{{end}}
+</section>
+{{end}}
+{{end}}
+
+{{/* The cells of an indicator. They expect an indicatorctx. */}}
+{{define "indicator"}}
+      <tr><th scope="row"><label for="ind-{{.Key}}">{{.Page.L.T (printf "anomaly.%s.title" .Key)}}</label><span class="note">{{.Page.L.T (printf "anomaly.%s.explain" .Key)}}</span></th>
+        <td><input type="checkbox" id="ind-{{.Key}}" name="{{.Key}}" value="1"{{if .Value}} checked{{end}}></td></tr>
+{{end}}
+{{define "mincount"}}<td data-label="{{.Page.L.T "settings.col.min_count"}}"><span class="field"><input type="number" name="{{.Key}}_min" value="{{.Value}}" data-default="{{.Default}}" min="1" required class="num" aria-label="{{.Page.L.T "settings.min_messages"}}"><span class="unit">{{.Page.L.T "stats.messages"}}</span></span></td>{{end}}
+{{define "baseline"}}<td data-label="{{.Page.L.T "settings.col.period"}}"><span class="field"><input type="number" name="{{.Key}}_days" value="{{.Value}}" data-default="{{.Default}}" min="1" max="90" required class="num" aria-label="{{.Page.L.T "settings.baseline_days"}}"><span class="unit">{{.Page.L.T "settings.unit.baseline"}}</span></span></td>{{end}}
+{{define "factor"}}<td data-label="{{.Page.L.T "settings.factor"}}"><input type="text" name="{{.Key}}_factor" value="{{.Value}}" data-default="{{.Default}}" maxlength="8" inputmode="decimal" required class="num" aria-label="{{.Page.L.T "settings.factor"}}"></td>{{end}}
+
+{{/* webcertnote points from the certificate of the web interface to those of
+     the listeners and targets. */}}
+{{define "webcertnote"}} <a href="/settings?tab=certificates">{{.L.T "settings.tab.certificates"}}</a>.{{end}}

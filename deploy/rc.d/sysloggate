@@ -1,0 +1,15 @@
+#!/bin/ksh
+#
+# rc.d script for syslogGate. Install as /etc/rc.d/sysloggate (mode 0555).
+
+daemon="/usr/local/bin/sysloggate"
+daemon_flags="-config /etc/sysloggate/config.yaml"
+daemon_user="_sysloggate"
+daemon_logger="daemon.info"
+
+. /etc/rc.d/rc.subr
+
+rc_bg=YES
+rc_reload=NO
+
+rc_cmd $1

@@ -1,0 +1,106 @@
+{{/* groupselect: existing groups and new ones made from a profile. Data needs
+     Choices. */}}
+{{define "groupselect"}}
+<select name="group" aria-label="{{.L.T "group.title"}}" required>
+  {{range .Data.Choices.Groups}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Name}} ({{$.L.T (printf "mode.%s" .Policy.Mode)}})</option>{{end}}
+  {{if .Data.Choices.Profiles}}<optgroup label="{{.L.T "group.from_profile"}}">
+    {{range .Data.Choices.Profiles}}<option value="{{.Value}}">{{.Name}} ({{$.L.T (printf "mode.%s" .Policy.Mode)}})</option>{{end}}
+  </optgroup>{{end}}
+</select>
+{{end}}
+
+{{/* logtabs: the three views of the live log. */}}
+{{define "logtabs"}}
+<nav class="tabs" aria-label="{{.L.T "nav.log"}}">
+  <a href="/log"{{if eq .Path "/log"}} class="active" aria-current="page"{{end}}>{{.L.T "log.tab_all"}}</a>
+  <a href="/log/open"{{if eq .Path "/log/open"}} class="active" aria-current="page"{{end}}>{{.L.T "log.tab_open"}}{{with .Data.Tabs.Open}} <span class="count">{{.}}</span>{{end}}</a>
+  <a href="/ignored"{{if eq .Path "/ignored"}} class="active" aria-current="page"{{end}}>{{.L.T "log.tab_ignored"}}{{with .Data.Tabs.Ignored}} <span class="count">{{.}}</span>{{end}}</a>
+</nav>
+{{end}}
+
+{{/* loghead: the columns of logrow. */}}
+{{define "loghead"}}
+<thead>
+  <tr><th><span class="visually-hidden">{{.L.T "log.result"}}</span></th><th>{{.L.T "log.time"}}</th><th>{{.L.T "log.client"}}</th><th>{{.L.T "log.listener"}}</th><th>{{.L.T "log.class"}}</th><th>{{.L.T "log.message"}}</th><th>{{.L.T "log.result"}}</th><th><span class="visually-hidden">{{.L.T "log.decision"}}</span></th></tr>
+</thead>
+{{end}}
+
+{{/* rowactions: the decisions about a rejected message. Expects a rowctx. */}}
+{{define "rowactions"}}{{if .Page.User.MayApprove}}{{if .Row.Unknown}}
+    <a class="button primary" href="/approve/{{.Row.ID}}?return_to={{.Row.ReturnTo}}">{{.Page.L.T "action.approve"}}</a>
+    <a class="button" href="/approve/{{.Row.ID}}?decision=ignore&amp;return_to={{.Row.ReturnTo}}">{{.Page.L.T "action.ignore"}}</a>
+  {{else if .Row.Fixable}}
+    <a class="button" href="/approve/{{.Row.ID}}?return_to={{.Row.ReturnTo}}">{{.Page.L.T "action.adjust"}}</a>
+  {{end}}{{end}}{{end}}
+
+{{/* logrow: a message in the live log. Expects a rowctx. */}}
+{{define "logrow"}}
+<tr class="{{if .Row.Accepted}}allowed{{else}}denied{{end}}" data-minute="{{minute .Row.Time}}">
+  <td class="rail"><span class="visually-hidden">{{.Page.L.T (printf "verdict.%s" .Row.Verdict)}}</span></td>
+  <td class="mono nowrap sub clock" title="{{datetime .Row.Time}}">{{clock .Row.Time}}</td>
+  <td class="who">{{if .Row.SourceID}}<a class="clip" href="/clients/{{.Row.SourceID}}" title="{{.Row.SourceName}}">{{.Row.SourceName}}</a>{{if ne .Row.SourceName .Row.Address}} <span class="sub mono">{{.Row.Address}}</span>{{end}}{{else}}<span class="mono">{{.Row.Address}}</span>{{end}}</td>
+  <td class="sub">{{with .Row.Listener}}<span class="clip" title="{{.}}">{{.}}</span>{{else}}–{{end}}</td>
+  <td class="mono sub">{{.Row.Class}}</td>
+  <td class="what">{{template "logtext" .}}</td>
+  <td class="result"><span class="verdict">{{.Page.L.T (printf "verdict.%s" .Row.Verdict)}}</span>{{with .Row.Reason}}<span class="sub code">{{$.Page.L.T (printf "reason.%s" .)}}</span>{{end}}{{if .Row.Accepted}}{{template "delivery" (valuectx .Page .Row.Delivery)}}{{end}}</td>
+  <td class="actions">{{template "rowactions" .}}</td>
+</tr>
+{{end}}
+
+{{/* logtext: origin and text of a message. Only the start of a long text is
+     shown until it is opened. Expects a rowctx. */}}
+{{define "logtext"}}{{$text := .Row.Text}}
+{{- with excerpt $text}}<details class="mono url long-text"><summary>{{template "logorigin" $.Row}}<span class="start">{{.}}…</span> <span class="toggle more">{{$.Page.L.T "log.more"}}</span><span class="toggle less">{{$.Page.L.T "log.less"}}</span></summary>{{$text}}</details>
+{{- else}}<span class="mono url">{{template "logorigin" .Row}}{{$text}}</span>{{end}}{{end}}
+{{define "logorigin"}}{{if or .Host .Program}}<strong>{{.Host}}{{if and .Host .Program}} {{end}}{{.Program}}</strong>: {{end}}{{end}}
+
+{{/* delivery: the targets of an accepted message. data-delivery marks a state
+     that delivery.js updates. Expects a valuectx. */}}
+{{define "delivery"}}{{$p := .Page}}{{with .Value}}{{if .Recorded}}<span class="delivery" id="delivery-{{.MessageID}}"{{if .Open}} data-delivery="{{.MessageID}}"{{end}}>
+  {{- range .Groups}}<span class="sub{{if .State.Problem}} deny-text{{end}}"{{if .Many}} title="{{.Names}}"{{end}}>{{$p.L.T (printf "delivery.%s" .State)}} {{if .Many}}{{$p.L.T "delivery.targets" (len .Targets)}}<span class="visually-hidden">: {{.Names}}</span>{{else}}{{.Names}}{{end}}</span>
+  {{- else}}<span class="sub">{{$p.L.T "delivery.none"}}</span>{{end -}}
+</span>{{end}}{{end}}{{end}}
+
+{{/* blockrow: a short row of a rejected message, used on the overview and by
+     its live stream. Expects a rowctx. */}}
+{{define "blockrow"}}
+<tr>
+  <td class="block-what"><span class="strong">{{if .Row.SourceID}}<a href="/clients/{{.Row.SourceID}}">{{.Row.SourceName}}</a>{{else}}<span class="mono">{{.Row.Address}}</span>{{end}}</span>
+    <span class="sub"><span class="num">{{datetime .Row.Time}}</span> {{.Page.L.T (printf "verdict.%s" .Row.Verdict)}}{{with .Row.Reason}}: {{$.Page.L.T (printf "reason.%s" .)}}{{end}}</span></td>
+  <td class="actions">{{template "rowactions" .}}</td>
+</tr>
+{{end}}
+
+{{/* policylimits: the limits of a group. Expects a Page whose Data has
+     Policy. */}}
+{{define "policylimits"}}
+<dt>{{.L.T "policy.max_size"}}</dt><dd>{{.L.T "policy.bytes" .Data.Policy.MaxSize}}</dd>
+<dt>{{.L.T "policy.rate_limit"}}</dt><dd>{{.L.T "policy.per_second" .Data.Policy.RateLimit}}</dd>
+{{end}}
+
+{{/* profilehint: what to configure on the sender. Expects a valuectx. */}}
+{{define "profilehint"}}{{if .Value.ID}}{{.Value.Hint}}{{else}}{{.Page.L.T (printf "profile.%s.hint" .Value.Key)}}{{end}}{{end}}
+
+{{/* deliveryhelp: the meaning of the transmission states, and the script that
+     updates them. */}}
+{{define "deliveryhelp"}}
+<details class="explain">
+  <summary>{{.L.T "delivery.help"}}</summary>
+  <dl class="facts">
+    {{range deliverystates}}<dt>{{$.L.T (printf "delivery.%s.name" .)}}</dt><dd>{{$.L.T (printf "delivery.%s.help" .)}}</dd>{{end}}
+  </dl>
+</details>
+<script src="/static/delivery.js" defer></script>
+{{end}}
+
+{{/* reveal: whether sensitive data is blackened, and the switch for
+     administrators. Expects a valuectx. */}}
+{{define "reveal"}}{{$p := .Page}}{{with .Value}}
+<form method="post" action="/log/reveal" class="reveal">{{template "csrf" $p}}
+  <input type="hidden" name="return_to" value="{{.ReturnTo}}">
+  {{if .Active}}<span class="deny-text">{{$p.L.T "reveal.visible"}}</span>
+  <button class="small-button">{{$p.L.T "reveal.hide"}}</button>
+  {{else}}<span class="sub">{{$p.L.T "reveal.masked"}}</span>
+  {{if $p.User.MayEditRules}}<button class="small-button" name="show" value="1" title="{{$p.L.T "reveal.hint"}}">{{$p.L.T "reveal.show"}}</button>{{end}}{{end}}
+</form>
+{{end}}{{end}}

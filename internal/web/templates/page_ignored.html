@@ -1,0 +1,26 @@
+{{define "content"}}
+{{template "logtabs" .}}
+<p class="hint">{{.L.T "ignored.intro"}}</p>
+{{if .Data.Entries}}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>{{.L.T "client.address"}}</th><th>{{.L.T "ignored.note"}}</th><th class="num">{{.L.T "ignored.hits" .Data.Days}}</th><th>{{.L.T "ignored.created"}}</th><th><span class="visually-hidden">{{.L.T "log.decision"}}</span></th></tr></thead>
+  <tbody>
+  {{range .Data.Entries}}
+    <tr>
+      <td class="mono"><a href="/log?client={{.Address}}">{{.Address}}</a></td>
+      <td>{{.Note}}</td>
+      <td class="num">{{count $.L .Messages}}</td>
+      <td class="nowrap">{{datetime .CreatedAt}} · {{.CreatedBy}}</td>
+      <td class="actions">{{if $.User.MayApprove}}
+        <form method="post" action="/ignored/{{.ID}}/delete" data-confirm="{{$.L.T "confirm.unignore"}}">{{template "csrf" $}}
+          <button>{{$.L.T "action.unignore"}}</button>
+        </form>{{end}}
+      </td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+{{else}}<p class="empty">{{.L.T "ignored.none"}}</p>{{end}}
+{{end}}

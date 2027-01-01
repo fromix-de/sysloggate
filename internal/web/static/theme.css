@@ -1,0 +1,210 @@
+/* syslogGate: petrol
+ * petrol = accepted and links
+ * orange = rejected
+ * violet = TLS
+ * green  = healthy state
+ * Light is the default; dark follows the system or the toggle in the side
+ * menu (data-theme on <html>). The light colours are also those of the PDF
+ * report. */
+:root {
+  color-scheme: light;
+  --bg: #F4F7F7;
+  --surface: #FFFFFF;
+  --surface-2: #E9EFEF;
+  --line: #DFE4E5;
+  --line-soft: #EAEFEF;
+  --line-strong: #BFC8CA;
+  --input-line: #84908F;
+  --focus: #0F6E74;
+  --text: #2B3538;
+  --muted: #545962;
+  --accent: #0F6E74;
+  --accent-strong: #0B474C;
+  --accent-soft: #E6F4F4;
+  --primary: #0F6E74;
+  --primary-hover: #0B5A5F;
+  --on-primary: #FFFFFF;
+  --deny: #A8452E;
+  --deny-soft: #FBEDE8;
+  --tls: #5E5A8C;
+  --tls-soft: #EFEEF6;
+  --ok: #35734A;
+  --ok-soft: #E8F3EB;
+  /* Things that run out soon or wait: amber, distinct from blocked. */
+  --soon: #8A6A12;
+  --soon-soft: #F8F1DE;
+  --side-bg: #0C2B30;
+  --side-line: #1C4147;
+  --side-text: #D2DEDF;
+  --side-muted: #93ABAE;
+  --side-strong: #FFFFFF;
+  --side-hover: #133940;
+  --side-active: #17494F;
+  --side-accent: #4FC3C7;
+  /* Chart colours. */
+  --c1: #0F6E74;
+  --c2: #C25B3C;
+  --c3: #8E7FB8;
+  --c4: #A37C1F;
+  --c-other: #84908F;
+  --grid: #EAEFEF;
+  --row-hover: #EFF7F7;
+  --on-signal: #FFFFFF;
+  --shadow: 0 1px 2px rgb(12 43 48 / 0.05);
+  --shadow-raised: 0 2px 4px rgb(12 43 48 / 0.06), 0 18px 40px rgb(12 43 48 / 0.14);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101B1D;
+  --surface: #18272A;
+  --surface-2: #223438;
+  --line: #2B4044;
+  --line-soft: #213337;
+  --line-strong: #46595D;
+  --input-line: #6B8084;
+  --focus: #4FC3C7;
+  --text: #DFE7E8;
+  --muted: #A3B2B4;
+  --accent: #5CC6CA;
+  --accent-strong: #9BE0E2;
+  --accent-soft: #15393D;
+  --primary: #4FC3C7;
+  --primary-hover: #84D9DC;
+  --on-primary: #08191B;
+  --deny: #E08A6E;
+  --deny-soft: #3B2821;
+  --tls: #ABA3DA;
+  --tls-soft: #2A2B42;
+  --ok: #8CC79B;
+  --ok-soft: #1D3326;
+  --soon: #D9B45A;
+  --soon-soft: #3A3220;
+  --side-bg: #0A1416;
+  --side-line: #1D2D30;
+  --side-text: #C3CFD1;
+  --side-muted: #8A9EA1;
+  --side-hover: #13262A;
+  --side-active: #143A3F;
+  --c1: #4FC3C7;
+  --c2: #E08A6E;
+  --c3: #ABA3DA;
+  --c4: #E3C06A;
+  --c-other: #6B8084;
+  --grid: #213337;
+  --row-hover: #1B3034;
+  --on-signal: #08191B;
+  --shadow: none;
+  --shadow-raised: 0 18px 40px rgb(0 0 0 / 0.45);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #101B1D;
+    --surface: #18272A;
+    --surface-2: #223438;
+    --line: #2B4044;
+    --line-soft: #213337;
+    --line-strong: #46595D;
+    --input-line: #6B8084;
+    --focus: #4FC3C7;
+    --text: #DFE7E8;
+    --muted: #A3B2B4;
+    --accent: #5CC6CA;
+    --accent-strong: #9BE0E2;
+    --accent-soft: #15393D;
+    --primary: #4FC3C7;
+    --primary-hover: #84D9DC;
+    --on-primary: #08191B;
+    --deny: #E08A6E;
+    --deny-soft: #3B2821;
+    --tls: #ABA3DA;
+    --tls-soft: #2A2B42;
+    --ok: #8CC79B;
+    --ok-soft: #1D3326;
+    --soon: #D9B45A;
+    --soon-soft: #3A3220;
+    --side-bg: #0A1416;
+    --side-line: #1D2D30;
+    --side-text: #C3CFD1;
+    --side-muted: #8A9EA1;
+    --side-hover: #13262A;
+    --side-active: #143A3F;
+    --c1: #4FC3C7;
+    --c2: #E08A6E;
+    --c3: #ABA3DA;
+    --c4: #E3C06A;
+    --c-other: #6B8084;
+    --grid: #213337;
+    --row-hover: #1B3034;
+    --on-signal: #08191B;
+    --shadow: none;
+    --shadow-raised: 0 18px 40px rgb(0 0 0 / 0.45);
+  }
+}
+
+/* The text of a message gets the width that the other columns leave and
+ * breaks between words. */
+table.log.stream td { padding-inline: 0.5rem; }
+table.log.stream td.rail, table.log.stream tr.minute td { padding-inline: 0; }
+table.log.stream td.who { min-width: 7.5rem; max-width: none; }
+table.log.stream td.who .mono { white-space: nowrap; }
+/* Long names are cut off; the title shows them as a whole. */
+table.log.stream .clip { display: block; width: max-content; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 60rem) { table.log.stream .clip { max-width: 10rem; } }
+table.log.stream td.who .sub { display: block; }
+table.log.stream td.what { width: 90%; min-width: 13rem; }
+td > .url { max-width: none; word-break: normal; overflow-wrap: anywhere; }
+.long-text > summary { list-style: none; cursor: pointer; }
+.long-text > summary::-webkit-details-marker { display: none; }
+.long-text .toggle { color: var(--accent); white-space: nowrap; }
+.long-text > summary:hover .toggle { text-decoration: underline; }
+.long-text[open] .start, .long-text[open] .more, .long-text:not([open]) .less { display: none; }
+
+/* The units of the thresholds are longer than those of the shared table. */
+table.matrix.thresholds col.key { width: 30%; }
+table.matrix.thresholds col.onoff { width: 4rem; }
+table.matrix.thresholds col.min-count { width: 12rem; }
+table.matrix.thresholds col.days { width: 18rem; }
+table.matrix.thresholds td input.num { width: 5rem; }
+
+/* The instructions of a profile are a whole sentence. */
+form.inline label.sentence { flex: 1 1 100%; }
+
+/* Certificates: the path of the messages with the certificates that secure
+ * it. The numbers connect the overview with the cards below. */
+.tls-map { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto; gap: 1rem; align-items: center; }
+.tls-node { display: grid; justify-items: center; gap: 0.15rem; max-width: 9rem; padding: 1.1rem 0.9rem; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface-2); text-align: center; }
+.tls-node.self { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
+.tls-arrow { display: flex; align-items: center; gap: 0.6rem; color: var(--tls); font-size: 0.85rem; font-weight: 600; text-align: center; }
+.tls-arrow::before, .tls-arrow::after { content: ""; flex: 1; height: 2px; background: currentColor; }
+.tls-arrow::after { height: 10px; background: linear-gradient(currentColor, currentColor) left center / calc(100% - 8px) 2px no-repeat, linear-gradient(currentColor, currentColor) right / 9px 10px no-repeat; clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 0 100%); }
+.tls-link ul { display: grid; gap: 0.6rem; margin: 0.75rem 0 0; padding: 0; list-style: none; }
+.tls-link li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; }
+.tls-number { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--tls-soft); color: var(--tls); font-size: 0.85rem; font-weight: 700; }
+.tls-terms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: 0.5rem 2rem; margin: 1.25rem 0 0; padding-top: 1rem; border-top: 1px solid var(--line-soft); font-size: 0.9rem; }
+.tls-terms dt { font-weight: 600; }
+.tls-terms dd { margin: 0; color: var(--muted); }
+.tls-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(27rem, 100%), 1fr)); gap: 1rem; align-items: start; margin-bottom: 1.5rem; }
+.tls-cards .card { min-width: 0; margin: 0; }
+.tls-cards h3 { display: flex; align-items: center; gap: 0.6rem; margin: 0; }
+.tls-cards .tls-content { padding-top: 0.75rem; border-top: 1px solid var(--line-soft); }
+@media (min-width: 1101px) and (max-width: 1350px) {
+  .tls-link li { align-items: start; }
+  .tls-link .chip { grid-column: 2; justify-self: start; }
+}
+@media (max-width: 1100px) {
+  .tls-map { grid-template-columns: minmax(0, 1fr); }
+  .tls-node { max-width: none; }
+}
+
+/* Transmission state below the verdict. Many names wrap. */
+table.log.stream .delivery { display: grid; width: max-content; max-width: 16rem; white-space: normal; overflow-wrap: anywhere; }
+table.log.stream .delivery .sub { font-size: 0.8rem; }
+/* The page of a host needs no column with its name. */
+table.single-host th:nth-child(3), table.single-host td.who { display: none; }
+table.log.single-host td.what { min-width: 10rem; }
+
+/* Switch for blackened data */
+form.reveal { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem; margin: 0.5rem 0; font-size: 0.85rem; }

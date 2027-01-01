@@ -1,0 +1,88 @@
+{{define "heading"}}{{template "noheading"}}{{end}}
+{{define "content"}}
+<div class="settings-body">
+<header class="page-head"><h1>{{.L.T "approve.title"}}</h1></header>
+{{$d := .Data}}{{$m := $d.Row}}
+<section class="card">
+  <div class="section-head"><h2>{{.L.T "approve.request"}}</h2></div>
+  <div class="request">
+  <div class="request-head">
+    <span class="request-dest mono">{{$m.Address}}</span>
+    <span class="badge {{if $m.Accepted}}ok{{else}}warn{{end}}">{{.L.T (printf "verdict.%s" $m.Verdict)}}</span>
+  </div>
+  <dl class="request-props">
+    <div><dt>{{.L.T "log.time"}}</dt><dd>{{datetime $m.Time}}</dd></div>
+    <div><dt>{{.L.T "log.listener"}}</dt><dd>{{with $m.Listener}}{{.}}{{else}}–{{end}}</dd></div>
+    {{if $d.Known}}<div><dt>{{.L.T "log.client"}}</dt><dd><a href="{{sourcepath $d.Source}}">{{$d.Source.DisplayName}}</a> <span class="sub"><a href="/groups/{{$d.Source.GroupID}}">{{$d.Source.GroupName}}</a>{{with $d.Source.NetworkName}} · {{$.L.T "networks.via" .}}{{end}}</span></dd></div>{{end}}
+    <div><dt>{{.L.T "log.size"}}</dt><dd>{{.L.T "policy.bytes" $m.Size}}</dd></div>
+    {{if $d.Count}}<div><dt>{{.L.T "approve.count_24h"}}</dt><dd>{{count .L $d.Count}}</dd></div>{{end}}
+  </dl>
+  {{with $m.Reason}}<p><strong>{{$.L.T (printf "reason.%s" .)}}.</strong> {{$.L.T (printf "reason.%s.help" .)}}</p>{{end}}
+  <pre class="file">{{$m.Text}}</pre>
+  {{template "reveal" (valuectx . $d.Reveal)}}
+  </div>
+</section>
+
+{{if not $d.Decisions}}
+<p class="hint">{{.L.T "approve.nothing"}}</p>
+<p><a class="button" href="{{$d.ReturnTo}}">{{.L.T "action.back"}}</a></p>
+{{else if .User.MayApprove}}
+<form method="post" action="/approve/{{$m.ID}}" class="card">{{template "csrf" .}}
+  <div class="section-head"><h2>{{.L.T "approve.decision"}}</h2></div>
+  <input type="hidden" name="return_to" value="{{$d.ReturnTo}}">
+  {{if index $d.Decisions "approve"}}
+  <div class="decision">
+    <div class="opt">
+      <input type="radio" name="decision" value="approve" id="d-approve"{{if eq $d.Decision "approve"}} checked{{end}}>
+      <label class="opt-main" for="d-approve"><strong>{{.L.T "approve.source"}}</strong><span class="sub">{{.L.T "approve.source_hint"}}</span></label>
+      <span class="opt-control">
+        <input type="text" name="alias" maxlength="64" value="{{if $d.Known}}{{$d.Source.Alias}}{{end}}" aria-label="{{.L.T "client.alias"}}" placeholder="{{.L.T "client.alias"}}">
+        {{template "groupselect" .}}
+      </span>
+    </div>
+    <div class="opt ignore">
+      <input type="radio" name="decision" value="ignore" id="d-ignore"{{if eq $d.Decision "ignore"}} checked{{end}}>
+      <label class="opt-main" for="d-ignore"><strong>{{.L.T "approve.ignore"}}</strong><span class="sub">{{.L.T "approve.ignore_hint"}}</span></label>
+      <span class="opt-control"><input type="text" name="note" maxlength="200" aria-label="{{.L.T "ignored.note"}}" placeholder="{{.L.T "ignored.note"}}"></span>
+    </div>
+  </div>
+  <fieldset class="inline">
+    <legend>{{.L.T "approve.lifetime"}}</legend>
+    {{template "ttlfields" .}}
+  </fieldset>
+  {{else}}
+  <div class="decision">
+    {{if index $d.Decisions "size"}}
+    <div class="opt">
+      <input type="radio" name="decision" value="size" id="d-size"{{if eq $d.Decision "size"}} checked{{end}}>
+      <label class="opt-main" for="d-size"><strong>{{.L.T "approve.size"}}</strong><span class="sub">{{.L.T "approve.size_hint" $d.Source.GroupName $d.Policy.MaxSize}}</span></label>
+      <span class="opt-control"><input type="number" name="max_size" min="{{$d.MinSize}}" max="{{$d.MaxSize}}" value="{{$d.MinSize}}" aria-label="{{.L.T "policy.max_size_field"}}" required></span>
+    </div>
+    {{end}}
+    {{if index $d.Decisions "tolerant_host"}}
+    <label class="opt">
+      <input type="radio" name="decision" value="tolerant_host"{{if eq $d.Decision "tolerant_host"}} checked{{end}}>
+      <span class="opt-main"><strong>{{.L.T "approve.tolerant_host" $d.Source.DisplayName}}</strong><span class="sub">{{.L.T "approve.tolerant_host_hint"}}</span></span>
+    </label>
+    {{end}}
+    {{if index $d.Decisions "tolerant_group"}}
+    <label class="opt">
+      <input type="radio" name="decision" value="tolerant_group"{{if eq $d.Decision "tolerant_group"}} checked{{end}}>
+      <span class="opt-main"><strong>{{.L.T "approve.tolerant_group" $d.Source.GroupName}}</strong><span class="sub">{{.L.T "approve.tolerant_group_hint"}}</span></span>
+    </label>
+    {{end}}
+    <label class="opt">
+      <input type="radio" name="decision" value="settle"{{if eq $d.Decision "settle"}} checked{{end}}>
+      <span class="opt-main"><strong>{{.L.T "approve.settle"}}</strong><span class="sub">{{.L.T "approve.settle_hint"}}</span></span>
+    </label>
+  </div>
+  {{if index $d.Decisions "tolerant_host"}}<p class="hint">{{.L.T "mode.tolerant.help"}}</p>{{end}}
+  {{end}}
+  <div class="buttons">
+    <button class="primary">{{.L.T "approve.submit"}}</button>
+    <a class="button" href="{{$d.ReturnTo}}">{{.L.T "action.cancel"}}</a>
+  </div>
+</form>
+{{end}}
+</div>
+{{end}}

@@ -1,0 +1,122 @@
+{{define "heading"}}{{template "noheading"}}{{end}}
+{{define "topbar"}}{{template "noheading"}}{{end}}
+{{define "content"}}
+{{$d := .Data}}
+{{template "starthero" .}}
+
+{{template "dayband" .}}
+<section class="drawer" id="drawer-rejections" aria-labelledby="rejections-heading" hidden>
+  <h2 id="rejections-heading">{{.L.T "overview.rejections"}} <span class="live" data-live-indicator>{{.L.T "log.live"}}</span></h2>
+  <table class="blocks">
+    <tbody data-live="/events?view=compact" data-max-rows="{{$d.MaxRows}}">
+      {{range $d.Rejections}}{{template "blockrow" (rowctx $ .)}}{{end}}
+    </tbody>
+  </table>
+  {{if not $d.Rejections}}<p class="empty">{{.L.T "log.empty"}}</p>{{end}}
+  <p><a href="/log?show=rejected">{{.L.T "overview.all_rejections"}}</a> · <a href="/stats">{{.L.T "nav.stats"}}</a></p>
+</section>
+
+<div class="pair">
+  <section class="board {{if $d.OpenAll}}board-act{{else}}board-ok{{end}}" aria-labelledby="open-heading">
+    <header class="board-head"><h2 id="open-heading">{{.L.T "overview.undecided"}}</h2><span class="board-sub">{{.L.T "overview.undecided_sub"}}</span></header>
+    {{if $d.OpenAll}}
+    <ul class="decisions board-body">
+      {{range $d.Unknown}}
+      <li>
+        <span><strong class="mono">{{.Latest.Address}}</strong><small>{{$.L.T "overview.unknown"}}</small></span>
+        <span class="when">{{$.L.T "overview.messages" (count $.L .Count)}} · {{datetime .Latest.Time}}</span>
+        {{if $.User.MayApprove}}<span class="do">
+          <a class="button" href="/approve/{{.Latest.ID}}?decision=ignore&amp;return_to=/">{{$.L.T "action.ignore"}}</a>
+          <a class="button primary" href="/approve/{{.Latest.ID}}?return_to=/">{{$.L.T "action.approve"}}</a>
+        </span>{{else}}<span></span>{{end}}
+      </li>
+      {{end}}
+      {{range $d.Discarded}}
+      <li>
+        <span><strong><a href="{{sourcepath .Source}}">{{.Source.DisplayName}}</a></strong><small>{{$.L.T "overview.discarded" ($.L.T (printf "reason.%s" .Latest.Reason))}}</small></span>
+        <span class="when">{{$.L.T "overview.messages" (count $.L .Count)}} · {{datetime .Latest.Time}}</span>
+        <span class="do">{{if $.User.MayApprove}}
+          <form method="post" action="/approve/{{.Latest.ID}}">{{template "csrf" $}}
+            <input type="hidden" name="return_to" value="/">
+            <button class="link" name="decision" value="settle">{{$.L.T "action.settle"}}</button>
+          </form>{{end}}
+          <a class="button" href="/approve/{{.Latest.ID}}?return_to=/">{{$.L.T "open.examine"}}</a>
+        </span>
+      </li>
+      {{end}}
+    </ul>
+    {{else}}
+    {{template "noopen" .}}
+    {{end}}
+    <footer class="board-foot">
+      <a href="/log/open">{{.L.T "overview.more_open" $d.OpenAll}}</a>
+      <a href="/ignored">{{.L.T "overview.ignored_note" $d.Ignored}}</a>
+    </footer>
+  </section>
+  {{template "anomalycard" .}}
+</div>
+
+<div class="tiles3">
+  <a class="figtile" href="/clients">
+    <span class="fig-label">{{.L.T "overview.tile_hosts"}}</span>
+    <span class="fig-value">{{$d.ActiveSources}}</span>
+    <span class="fig-sub">{{if $d.NoTraffic}}{{.L.T "overview.tile_hosts_nodata"}}{{else}}{{.L.T "overview.tile_hosts_sub" $d.Sources}}{{end}}</span>
+  </a>
+  <button type="button" class="figtile" data-drawer-toggle aria-expanded="false" aria-controls="drawer-due">
+    <span class="fig-label">{{.L.T "overview.expiring"}}</span>
+    <span class="fig-value{{if $d.Expiring}} warn-text{{end}}">{{len $d.Expiring}}</span>
+    <span class="fig-sub">{{.L.T "overview.tile_due_sub"}}</span>
+    <span class="chev" aria-hidden="true"></span>
+  </button>
+  {{template "systemtile" .}}
+</div>
+
+<section class="drawer" id="drawer-due" aria-labelledby="due-heading" hidden>
+  <h2 id="due-heading">{{.L.T "overview.expiring"}}</h2>
+  {{if $d.Expiring}}
+  <ul class="drawer-list">
+    {{range $d.Expiring}}
+    <li>
+      <span><a href="/clients/{{.ID}}">{{.DisplayName}}</a></span>
+      <span class="sub">{{$.L.T "source.until" (datetime .ExpiresAt)}}</span>
+      {{if $.User.MayApprove}}<form method="post" action="/clients/{{.ID}}/expiry">{{template "csrf" $}}
+        <input type="hidden" name="return_to" value="/">
+        <select name="ttl" aria-label="{{$.L.T "rule.ttl"}}">{{range $d.TTLs}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{if eq .Value "0"}}{{$.L.T "ttl.permanent"}}{{else}}{{duration $.L .Duration}}{{end}}</option>{{end}}</select>
+        <button>{{$.L.T "source.extend"}}</button>
+      </form>{{else}}<span></span>{{end}}
+    </li>
+    {{end}}
+  </ul>
+  {{else}}<p class="empty">{{.L.T "overview.expiring_none"}}</p>{{end}}
+  <p><a href="/clients">{{.L.T "overview.all_hosts"}}</a></p>
+</section>
+
+{{template "systemdrawer" .}}
+{{end}}
+
+{{define "systemnotes"}}{{$t := .Data.Transport}}
+    {{if not $t.Listeners}}<li>
+      <span><strong>{{.L.T "settings.tab.listeners"}}</strong></span><span>{{.L.T "overview.no_listener"}}</span>
+      {{if .User.MayReadSettings}}<a class="button" href="/settings?tab=listeners">{{.L.T "overview.open"}}</a>{{else}}<span></span>{{end}}
+    </li>{{end}}
+    {{if not $t.Targets}}<li>
+      <span><strong>{{.L.T "settings.tab.targets"}}</strong></span><span>{{.L.T "overview.no_target"}}</span>
+      {{if .User.MayReadSettings}}<a class="button" href="/settings?tab=targets">{{.L.T "overview.open"}}</a>{{else}}<span></span>{{end}}
+    </li>{{end}}
+    {{range $t.Problems}}<li>
+      <span><strong>{{.Name}}</strong></span><span>{{$.L.T (printf "target.problem.%s" .State)}} <span class="sub">{{$.L.T "target.problem.since" (datetime .Since)}}</span></span>
+      {{if $.User.MayReadSettings}}<a class="button" href="/settings?tab=targets">{{$.L.T "overview.open"}}</a>{{else}}<span></span>{{end}}
+    </li>{{end}}
+    {{with $t.FirewallError}}<li>
+      <span><strong>{{$.L.T "transport.firewall"}}</strong></span><span>{{$.L.T "transport.firewall_error" .}}</span><span></span>
+    </li>{{end}}
+    {{if $t.CertError}}<li>
+      <span><strong>{{.L.T "settings.tab.certificates"}}</strong></span><span>{{.L.T "overview.cert_error"}}</span>
+      {{if .User.MayReadSettings}}<a class="button" href="/settings?tab=certificates">{{.L.T "overview.open"}}</a>{{else}}<span></span>{{end}}
+    </li>{{end}}
+    {{range $t.Warnings}}<li>
+      <span><strong>{{$.L.T .Title}}</strong></span>
+      <span>{{$.L.T .StateKey}}{{if .Slot}}{{with .Slot.Status.Cert}} <span class="sub">{{$.L.T "overview.valid_until" (datetime .NotAfter)}}</span>{{end}}{{end}}</span>
+      {{if $.User.MayReadSettings}}<a class="button" href="/settings?tab=certificates#cert-{{.Name}}">{{$.L.T "overview.open"}}</a>{{else}}<span></span>{{end}}
+    </li>{{end}}
+{{end}}

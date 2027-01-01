@@ -1,0 +1,139 @@
+{{/* certificatestab: the settings tab of the certificates. Their actions take
+     effect at once: a key or an upload does not go to the draft. */}}
+{{define "certificatestab"}}{{$d := .Data.Extra}}
+<section class="card">
+  <div class="card-head"><p class="hint">{{.L.T "tls.intro"}} {{.L.T "tls.immediate"}}</p>
+  <form method="post" action="/settings/certificates/refresh">{{template "csrf" .}}<button>{{.L.T "cert.refresh"}}</button></form></div>
+</section>
+{{if $d.Error}}<div class="flash error" role="alert">{{.L.T "cert.helper_error"}} <span class="mono">{{$d.Error}}</span></div>
+{{else}}
+<section class="card" aria-label="{{.L.T "tls.map"}}">
+  <div class="tls-map">
+    <div class="tls-node"><strong>{{.L.T "tls.node.sources"}}</strong><span class="sub">{{.L.T "tls.node.sources.sub"}}</span></div>
+    {{template "tlslink" (valuectx . (index $d.Sides 0))}}
+    <div class="tls-node self"><strong>{{.Product.Name}}</strong></div>
+    {{template "tlslink" (valuectx . (index $d.Sides 1))}}
+    <div class="tls-node"><strong>{{.L.T "tls.node.targets"}}</strong><span class="sub">{{.L.T "tls.node.targets.sub"}}</span></div>
+  </div>
+  <dl class="tls-terms">
+    <div><dt>{{.L.T "tls.term.cert"}}</dt><dd>{{.L.T "tls.term.cert.text"}}</dd></div>
+    <div><dt>{{.L.T "tls.term.ca"}}</dt><dd>{{.L.T "tls.term.ca.text"}}</dd></div>
+  </dl>
+</section>
+
+{{range $side := $d.Sides}}
+<h2>{{$.L.T (printf "tls.side.%s" $side.Name)}}</h2>
+<div class="tls-cards">{{range $side.Certs}}{{template "certcard" (certctx $ .)}}{{end}}</div>
+{{end}}
+<p class="sub">{{.L.T "tls.checked_at" (datetime $d.CheckedAt)}} · {{.L.T "tls.web_hint"}} <a href="/settings?tab=web">{{.L.T "tls.web_link"}}</a></p>
+{{end}}
+{{end}}
+
+{{/* tlslink: a connection of the overview with its two certificates. Expects
+     a valuectx. */}}
+{{define "tlslink"}}{{$p := .Page}}
+<div class="tls-link">
+  <span class="tls-arrow">{{$p.L.T (printf "tls.link.%s" .Value.Name)}}</span>
+  <ul>
+    {{range .Value.Certs}}
+    <li>
+      <span class="tls-number" aria-hidden="true">{{.Number}}</span>
+      <span class="two-line"><a href="#cert-{{.Name}}">{{$p.L.T .Title}}</a><span class="sub">{{$p.L.T (printf "tls.role.%s" .Name)}}</span></span>
+      {{template "certstate" (certctx $p .)}}
+    </li>
+    {{end}}
+  </ul>
+</div>
+{{end}}
+
+{{/* certstate: the state as a chip. Expects a certctx. */}}
+{{define "certstate"}}{{$v := .View}}<span class="chip {{if $v.State.Warning}}warn{{else if eq $v.State "installed"}}ok{{else}}plain{{end}}">{{if eq $v.State "expiring"}}{{.Page.L.T "cert.days_left" $v.Slot.Days}}{{else}}{{.Page.L.T (printf "tls.state.%s" $v.State)}}{{end}}</span>{{end}}
+
+{{/* certcard: what a certificate or CA is for, its content and its forms.
+     Expects a certctx. */}}
+{{define "certcard"}}{{$p := .Page}}{{$v := .View}}
+<section class="card stack" id="cert-{{$v.Name}}" aria-labelledby="cert-{{$v.Name}}-heading">
+  <div class="card-head">
+    <h3 id="cert-{{$v.Name}}-heading"><span class="tls-number" aria-hidden="true">{{$v.Number}}</span> {{$p.L.T $v.Title}}</h3>
+    {{template "certstate" .}}
+  </div>
+  <p>{{$p.L.T (printf "%s.hint" $v.Title)}}</p>
+  <dl class="facts">
+    <dt>{{$p.L.T "tls.needed"}}</dt><dd>{{$p.L.T (printf "%s.needed" $v.Title)}}</dd>
+    <dt>{{$p.L.T "tls.used_by"}}</dt><dd>{{range $i, $name := $v.Users}}{{if $i}}, {{end}}{{$name}}{{else}}<span class="sub">{{$p.L.T "tls.unused"}}</span>{{end}}</dd>
+  </dl>
+  {{if $v.Slot}}{{template "slot" .}}{{else}}{{template "bundle" .}}{{end}}
+</section>
+{{end}}
+
+{{define "certfacts"}}{{$p := .Page}}{{with .Value}}
+<dl class="facts tls-content">
+  <dt>{{$p.L.T "cert.subject"}}</dt><dd class="mono url">{{.Subject}}</dd>
+  <dt>{{$p.L.T "cert.issuer"}}</dt><dd class="mono url">{{.Issuer}}</dd>
+  <dt>{{$p.L.T "cert.validity"}}</dt><dd>{{datetime .NotBefore}} – {{datetime .NotAfter}}</dd>
+  <dt>{{$p.L.T "cert.key_type"}}</dt><dd>{{.KeyType}}</dd>
+  <dt>{{$p.L.T "cert.fingerprint"}}</dt><dd class="mono url">{{.Fingerprint}}</dd>
+</dl>
+{{end}}{{end}}
+
+{{define "certupload"}}
+<label>{{.L.T "cert.upload_file"}} <input type="file" name="certificate" accept=".pem,.crt,.cer"></label>
+<label>{{.L.T "cert.upload_text"}} <textarea name="certificate_text" rows="6" class="mono" spellcheck="false"></textarea></label>
+{{end}}
+
+{{/* bundle: the trusted CAs. Expects a certctx. */}}
+{{define "bundle"}}{{$p := .Page}}{{$b := .View.Bundle}}
+{{with $b.Problem}}<p class="verdict-line fail">{{$p.L.T "tls.problem"}} <span class="mono">{{.}}</span></p>{{end}}
+{{range $b.Certificates}}{{template "certfacts" (valuectx $p .)}}{{end}}
+<details>
+  <summary>{{if $b.Found}}{{$p.L.T "tls.bundle_replace"}}{{else}}{{$p.L.T "tls.bundle_upload"}}{{end}}</summary>
+  <form class="stack" method="post" action="/settings/certificates/{{.View.Name}}/trust" enctype="multipart/form-data">{{template "csrf" $p}}
+    {{template "certupload" $p}}
+    <p class="hint">{{$p.L.T "tls.bundle_form_hint"}}</p>
+    <div class="buttons"><button class="primary">{{$p.L.T "cert.install"}}</button></div>
+  </form>
+</details>
+{{end}}
+
+{{/* slot: a certificate with its own key. Expects a certctx. */}}
+{{define "slot"}}{{$p := .Page}}{{$v := .View.Slot}}{{$s := $v.Status}}
+{{with $s.Problem}}<p class="verdict-line fail">{{$p.L.T "tls.problem"}} <span class="mono">{{.}}</span></p>{{end}}
+{{with $s.Cert}}{{template "certfacts" (valuectx $p .)}}{{end}}
+<details{{if $s.Pending}} open{{end}}>
+  <summary>{{if $s.Found}}{{$p.L.T "tls.renew"}}{{else}}{{$p.L.T "tls.setup"}}{{end}}</summary>
+  <ol class="steps">
+    <li class="{{if $s.Pending}}done{{else}}current{{end}}">
+      <strong>{{$p.L.T "cert.step_csr"}}</strong>
+      {{with $s.Pending}}<p>{{$p.L.T "cert.pending" .Subject .KeyType (datetime .CreatedAt)}}</p>{{else}}
+      <form method="post" action="/settings/certificates/{{$v.Slot}}/csr" class="inline">{{template "csrf" $p}}
+        <label>{{$p.L.T "cert.common_name"}} <input type="text" name="common_name" maxlength="64" required value="{{$v.CommonName}}"></label>
+        <label>{{$p.L.T "webcert.names"}} <input type="text" name="names" maxlength="1000" required value="{{$v.CommonName}}" class="mono" spellcheck="false"></label>
+        <label>{{$p.L.T "cert.organization"}} <input type="text" name="organization" maxlength="64"></label>
+        <label>{{$p.L.T "cert.key_type"}} <select name="key_type">{{range $v.KeyTypes}}<option value="{{.}}">{{$p.L.T (printf "cert.key.%s" .)}}</option>{{end}}</select></label>
+        <button class="primary">{{$p.L.T "cert.create_csr"}}</button>
+      </form>
+      <p class="hint">{{$p.L.T "tls.csr_hint"}}</p>
+      {{end}}
+    </li>
+    <li class="{{if $s.Pending}}current{{end}}">
+      <strong>{{$p.L.T "cert.step_sign"}}</strong>
+      {{with $s.Pending}}
+      <p>{{$p.L.T (printf "tls.slot.%s.sign" $v.Slot)}}</p>
+      <p><a class="button" href="/settings/certificates/{{$v.Slot}}/csr">{{$p.L.T "cert.download_csr"}}</a></p>
+      <pre class="file">{{.CSR}}</pre>
+      {{end}}
+    </li>
+    <li class="{{if $s.Pending}}current{{end}}">
+      <strong>{{$p.L.T "cert.step_install"}}</strong>
+      {{if $s.Pending}}
+      <form method="post" action="/settings/certificates/{{$v.Slot}}/install" enctype="multipart/form-data" class="stack">{{template "csrf" $p}}
+        {{template "certupload" $p}}
+        <p class="hint">{{$p.L.T "tls.install_hint"}}</p>
+        <div class="buttons"><button class="primary">{{$p.L.T "cert.install"}}</button></div>
+      </form>
+      <form method="post" action="/settings/certificates/{{$v.Slot}}/discard" data-confirm="{{$p.L.T "cert.confirm_discard"}}">{{template "csrf" $p}}<button class="danger">{{$p.L.T "cert.discard"}}</button></form>
+      {{end}}
+    </li>
+  </ol>
+</details>
+{{end}}

@@ -1,0 +1,74 @@
+{{define "heading"}}{{template "noheading"}}{{end}}
+{{define "content"}}
+{{$d := .Data}}
+<header class="page-head">
+  <h1>{{.L.T "nav.profiles"}}</h1>
+  {{if .User.MayEditRules}}
+  <div class="head-actions"><details class="head-menu" id="add"{{if $d.Copy}} open{{end}}>
+    <summary class="button primary">{{.L.T "profiles.add"}}</summary>
+    <div class="head-panel"><form class="stack" method="post" action="/profiles">{{template "csrf" .}}{{template "profilefields" (valuectx . $d.New)}}
+      <div class="buttons"><button class="primary">{{.L.T "action.add"}}</button></div>
+    </form></div>
+  </details></div>
+  {{end}}
+</header>
+<p class="hint">{{.L.T "profiles.intro"}} <a href="/groups">{{.L.T "profiles.to_groups"}}</a></p>
+
+<h2>{{.L.T "profiles.custom"}} <span class="count">{{len $d.Custom}}</span></h2>
+{{if $d.Custom}}
+<div class="table-wrap">
+<table>
+  {{template "profilehead" .}}
+  <tbody>
+  {{range $d.Custom}}
+    {{template "profilerow" (valuectx $ .)}}
+    {{if $.User.MayEditRules}}
+    <tr>
+      <td colspan="6"><details>
+        <summary>{{$.L.T "endpoint.edit" .Name}}</summary>
+        <form class="inline" method="post" action="/profiles/{{.ID}}">{{template "csrf" $}}{{template "profilefields" (valuectx $ .)}}
+          <button class="primary">{{$.L.T "action.save"}}</button>
+        </form>
+        <p class="hint">{{$.L.T "profiles.edit_hint"}}</p>
+        <form method="post" action="/profiles/{{.ID}}/delete" data-confirm="{{$.L.T "confirm.delete_profile"}}">{{template "csrf" $}}<button class="danger">{{$.L.T "action.delete"}}</button></form>
+      </details></td>
+    </tr>
+    {{end}}
+  {{end}}
+  </tbody>
+</table>
+</div>
+{{else}}<p class="empty">{{.L.T "profiles.custom_none"}}</p>{{end}}
+
+<h2>{{.L.T "profiles.built_in"}} <span class="count">{{len $d.BuiltIn}}</span></h2>
+<div class="table-wrap">
+<table>
+  {{template "profilehead" .}}
+  <tbody>{{range $d.BuiltIn}}{{template "profilerow" (valuectx $ .)}}{{end}}</tbody>
+</table>
+</div>
+<p class="hint">{{.L.T "profiles.note"}}</p>
+{{end}}
+
+{{define "profilehead"}}
+<thead><tr><th>{{.L.T "profiles.sender"}}</th><th>{{.L.T "policy.mode"}}</th><th class="num">{{.L.T "policy.max_size"}}</th><th class="num">{{.L.T "policy.rate_limit"}}</th><th>{{.L.T "profiles.hint"}}</th>{{if .User.MayEditRules}}<th><span class="visually-hidden">{{.L.T "action.copy"}}</span></th>{{end}}</tr></thead>
+{{end}}
+
+{{define "profilerow"}}{{$p := .Page}}{{with .Value}}
+<tr>
+  <td class="strong">{{.Name}}</td>
+  <td class="nowrap">{{$p.L.T (printf "mode.%s" .Mode)}}</td>
+  <td class="num nowrap">{{$p.L.T "policy.bytes" .MaxSize}}</td>
+  <td class="num nowrap">{{$p.L.T "policy.per_second" .RateLimit}}</td>
+  <td>{{template "profilehint" $}}</td>
+  {{if $p.User.MayEditRules}}<td class="actions"><a class="button" href="/profiles?copy={{.Key}}" aria-label="{{$p.L.T "profiles.copy_of" .Name}}">{{$p.L.T "action.copy"}}</a></td>{{end}}
+</tr>
+{{end}}{{end}}
+
+{{define "profilefields"}}{{$p := .Page}}{{$v := .Value}}{{$limits := $p.Data.Limits}}
+<label>{{$p.L.T "field.name"}} <input type="text" name="name" value="{{$v.Name}}" required maxlength="64"></label>
+<label>{{$p.L.T "policy.mode"}} <select name="mode">{{range modes}}<option value="{{.}}"{{if eq . $v.Mode}} selected{{end}}>{{$p.L.T (printf "mode.%s" .)}}</option>{{end}}</select></label>
+<label>{{$p.L.T "policy.max_size_field"}} <input type="number" name="max_size" class="num" value="{{$v.MaxSize}}" min="{{$limits.MinSize}}" max="{{$limits.MaxSize}}" required></label>
+<label>{{$p.L.T "policy.rate_limit_field"}} <input type="number" name="rate_limit" class="num" value="{{$v.RateLimit}}" min="{{$limits.MinRate}}" max="{{$limits.MaxRate}}" required></label>
+<label class="sentence">{{$p.L.T "profiles.hint"}} <input type="text" name="hint" value="{{$v.Hint}}" maxlength="500"></label>
+{{end}}

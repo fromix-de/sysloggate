@@ -1,0 +1,27 @@
+@version: 3.38
+# Example /etc/syslog-ng/syslog-ng.conf for syslogGate.
+#
+# Listeners, filters and targets are managed in the web interface. syslogGate
+# writes them to the included file; do not define them here as well.
+#
+# The local logs of this system stay with syslogd(8), which runs next to
+# syslog-ng. Do not use the sources openbsd() or unix-dgram("/dev/log") here.
+
+# syslog-ng runs as _syslogng (rc.d/sysloggate_ng), not as root: it cannot open
+# ports below 1024 and writes only to files of this account.
+
+options {
+	use-dns(no);
+	dns-cache(no);
+	keep-hostname(yes);
+	chain-hostnames(no);
+	create-dirs(no);
+	stats-freq(0);
+};
+
+# Messages of syslog-ng itself, for example failed connections to a target.
+source s_internal { internal(); };
+destination d_internal { file("/var/log/syslog-ng.log" owner("_syslogng") group("wheel") perm(0640)); };
+log { source(s_internal); destination(d_internal); };
+
+@include "/etc/syslog-ng/conf.d/sysloggate.conf"

@@ -1,0 +1,41 @@
+{{define "heading"}}{{template "noheading"}}{{end}}
+{{define "content"}}
+{{$d := .Data}}
+<header class="page-head">
+  <h1>{{.L.T "nav.groups"}}</h1>
+  {{if .User.MayEditRules}}
+  <div class="head-actions"><details class="head-menu" id="add">
+    <summary class="button primary">{{.L.T "group.add"}}</summary>
+    <div class="head-panel"><form class="stack" method="post" action="/groups">{{template "csrf" .}}
+      <label>{{.L.T "field.name"}} <input type="text" name="name" required maxlength="64"></label>
+      <label>{{.L.T "field.description"}} <input type="text" name="description" maxlength="500"></label>
+      <label>{{.L.T "policy.profile"}}
+        <select name="profile" required>{{range $d.Profiles}}<option value="{{.Key}}">{{.Name}}</option>{{end}}</select>
+      </label>
+      <div class="buttons"><button class="primary">{{.L.T "action.add"}}</button></div>
+    </form></div>
+  </details></div>
+  {{end}}
+</header>
+<p class="hint">{{.L.T "groups.intro"}}</p>
+<div class="table-wrap">
+{{if $d.Rows}}
+<table class="hosts groups">
+  <thead><tr><th>{{.L.T "group.title"}}</th><th class="num">{{.L.T "nav.clients"}}</th><th>{{.L.T "policy.mode"}}</th><th class="num">{{.L.T "policy.max_size"}}</th><th class="num">{{.L.T "policy.rate_limit"}}</th><th>{{.L.T "policy.listeners"}}</th><th>{{.L.T "policy.profile"}}</th></tr></thead>
+  <tbody>
+  {{range $d.Rows}}
+    <tr>
+      <td><a class="host-name" href="/groups/{{.ID}}">{{.Name}}</a>{{with .Description}}<div class="sub">{{.}}</div>{{end}}</td>
+      <td class="num"><a href="/clients?group={{.ID}}">{{.MemberCount}}</a></td>
+      <td>{{$.L.T (printf "mode.%s" .Policy.Mode)}}</td>
+      <td class="num nowrap">{{$.L.T "policy.bytes" .Policy.MaxSize}}</td>
+      <td class="num nowrap">{{$.L.T "policy.per_second" .Policy.RateLimit}}</td>
+      <td>{{range $i, $l := .Listeners}}{{if $i}}, {{end}}{{$l.Name}}{{else}}<span class="sub">{{$.L.T "report.all_listeners"}}</span>{{end}}</td>
+      <td>{{with .Profile}}{{.}}{{else}}<span class="sub">{{$.L.T "policy.custom"}}</span>{{end}}</td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+{{else}}<p class="empty">{{.L.T "group.none"}}</p>{{end}}
+</div>
+{{end}}

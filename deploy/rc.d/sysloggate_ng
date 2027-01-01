@@ -1,0 +1,17 @@
+#!/bin/ksh
+#
+# rc.d script for the syslog-ng of syslogGate. Install as
+# /etc/rc.d/sysloggate_ng (mode 0555). It replaces the script syslog_ng of the
+# package, which runs syslog-ng as root and does not recognise a syslog-ng
+# started with options.
+
+daemon="/usr/local/sbin/syslog-ng"
+daemon_flags="--persist-file=/var/db/sysloggate-ng/syslog-ng.persist --control=/var/db/sysloggate-ng/syslog-ng.ctl --pidfile=/var/db/sysloggate-ng/syslog-ng.pid"
+daemon_user="_syslogng"
+
+. /etc/rc.d/rc.subr
+
+# syslog-ng drops its options from the process title.
+pexp="${daemon}"
+
+rc_cmd $1

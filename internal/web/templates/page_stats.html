@@ -1,0 +1,20 @@
+{{define "heading"}}{{template "noheading"}}{{end}}
+{{define "content"}}
+{{$d := .Data}}
+{{template "statshead" .}}
+
+<section class="card stats-main" aria-labelledby="timeline-heading">
+  <div class="kpi-band" data-stats-part="kpis">
+    <div class="kpi"><span class="kpi-label">{{.L.T "stats.messages"}}</span><span class="kpi-value">{{count .L $d.Totals.Messages}}</span></div>
+    <div class="kpi kpi-denied"><span class="kpi-label">{{.L.T "dashboard.denied"}}</span><span class="kpi-value">{{count .L $d.Rejected}}</span><span class="sub">{{.L.T "stats.rejected_share" (percent .L $d.RejectedPercent)}}</span></div>
+    <div class="kpi"><span class="kpi-label">{{.L.T "stats.unknown"}}</span><span class="kpi-value">{{count .L $d.Totals.Unknown}}</span></div>
+    <div class="kpi"><span class="kpi-label">{{.L.T "stats.discarded"}}</span><span class="kpi-value">{{count .L $d.Totals.Discarded}}</span></div>
+    <a class="kpi" href="/clients"><span class="kpi-label">{{.L.T "stats.sources"}}</span><span class="kpi-value">{{count .L $d.Totals.Sources}}</span></a>
+  </div>
+  {{template "timeline" .}}
+</section>
+
+{{template "shares" .}}
+
+{{template "toplists" .}}
+{{end}}

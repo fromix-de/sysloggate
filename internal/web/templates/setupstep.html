@@ -1,0 +1,6 @@
+{{/* setupstep: the listeners for the senders, the only step without a link of
+     its own. Expects a setupctx. */}}
+{{define "setupstep"}}{{$L := .Page.L}}
+{{range .Page.Data.Extra}}<div class="proxy-address"><code>{{.Endpoint}}</code><span>{{.Name}}{{if .Any}}: {{$L.T "setup.senders.any"}}{{end}}</span></div>{{end}}
+<p><a href="/profiles">{{$L.T "setup.senders.open_page"}}</a></p>
+{{end}}

@@ -1,0 +1,117 @@
+{{define "heading"}}{{template "noheading"}}{{end}}
+{{define "content"}}
+{{$d := .Data}}{{$source := $d.Source}}
+<nav class="crumbs" aria-label="{{.L.T "access.crumbs"}}"><a href="/clients">{{.L.T "nav.clients"}}</a> › <span>{{$source.DisplayName}}</span></nav>
+<div class="host-layout">
+  <aside class="host-card">
+    <section class="host-id">
+      <h1>{{$source.DisplayName}}</h1>
+      <span class="mono sub">{{$source.Address}}</span>
+      {{if $source.PTR}}<span class="mono sub">{{$source.PTR}}</span>{{else}}<span class="sub small">{{.L.T "host.no_ptr"}}</span>{{end}}
+      <span class="sub small">{{.L.T "client.last_seen"}}: {{if $source.LastSeenAt.IsZero}}–{{else}}{{datetime $source.LastSeenAt}}{{end}}</span>
+      <div class="host-links">
+        {{if .User.MayApprove}}
+        <details class="host-rename">
+          <summary>{{.L.T "host.rename"}}</summary>
+          <form class="side-add" method="post" action="/clients/{{$source.ID}}">{{template "csrf" .}}
+            <input type="text" name="alias" value="{{$source.Alias}}" maxlength="64" aria-label="{{.L.T "client.alias"}}" placeholder="{{.L.T "client.alias"}}">
+            <button>{{.L.T "action.save"}}</button>
+          </form>
+        </details>
+        <form method="post" action="/clients/{{$source.ID}}/ptr">{{template "csrf" .}}
+          <button class="link" title="{{.L.T "host.resolve_hint"}}">{{.L.T "host.resolve"}}</button>
+        </form>
+        {{end}}
+        <a href="/log?client={{$source.Address}}">{{.L.T "client.show_log"}}</a>
+      </div>
+    </section>
+
+    <section>
+      <h2>{{.L.T "access.last_24h"}}</h2>
+      <div class="host-traffic">
+        <span><strong class="num">{{count .L $d.Traffic.Messages}}</strong> <span class="sub">{{.L.T "stats.messages"}}</span></span>
+        <span><a class="num{{if $d.Traffic.Rejected}} deny-text{{end}}" href="/log?show=rejected&amp;client={{$source.Address}}">{{count .L $d.Traffic.Rejected}}</a> <span class="sub">{{.L.T "access.of_them_rejected"}}</span></span>
+      </div>
+    </section>
+
+    <section>
+      <h2>{{.L.T "group.title"}}</h2>
+      <a class="chip tag group" href="/groups/{{$source.GroupID}}">{{$source.GroupName}}</a>
+      {{if .User.MayApprove}}
+      <form class="side-add" method="post" action="/clients/{{$source.ID}}/group">{{template "csrf" .}}
+        {{template "groupselect" .}}
+        <button>{{.L.T "source.move"}}</button>
+      </form>
+      {{end}}
+    </section>
+
+    <section>
+      <h2>{{.L.T "source.approval"}}</h2>
+      <span>{{if $d.Ended}}<span class="chip warn">{{.L.T "source.state.ended"}}</span> {{datetime $source.ExpiresAt}}{{else if $source.Permanent}}{{.L.T "ttl.permanent"}}{{else}}{{.L.T "source.until" (datetime $source.ExpiresAt)}}{{end}}</span>
+      <span class="sub small">{{.L.T "source.approved_by" $source.ApprovedBy (datetime $source.ApprovedAt)}}</span>
+      {{if .User.MayApprove}}
+      <details{{if $d.Ended}} open{{end}}>
+        <summary>{{if $d.Ended}}{{.L.T "source.renew"}}{{else}}{{.L.T "source.change_expiry"}}{{end}}</summary>
+        <form class="stack" method="post" action="/clients/{{$source.ID}}/expiry">{{template "csrf" .}}
+          {{template "ttlfields" .}}
+          <div class="buttons"><button>{{.L.T "action.save"}}</button></div>
+        </form>
+      </details>
+      {{end}}
+    </section>
+
+    {{if $d.Reactions}}
+    <section>
+      <h2>{{.L.T "anomaly.host_reactions"}}</h2>
+      {{template "reactionrows" reactionlist . $d.Reactions false (printf "/clients/%d" $source.ID)}}
+    </section>
+    {{end}}
+
+    {{if .User.MayApprove}}
+    <section>
+      <form method="post" action="/clients/{{$source.ID}}/delete" data-confirm="{{.L.T "confirm.delete_source"}}">{{template "csrf" .}}
+        <button class="danger wide">{{.L.T "source.revoke"}}</button>
+      </form>
+    </section>
+    {{end}}
+  </aside>
+
+  <div class="host-main">
+    <section class="card stack" aria-labelledby="filter-heading">
+      <h2 id="filter-heading">{{.L.T "policy.title"}}</h2>
+      <p>{{if $d.Ended}}{{.L.T "source.ended_hint"}}{{else}}{{.L.T (printf "mode.%s.help" $d.Mode)}}{{end}}</p>
+      <dl class="facts">
+        <dt>{{.L.T "policy.mode"}}</dt><dd>{{.L.T (printf "mode.%s" $d.Mode)}}</dd>
+        {{template "policylimits" .}}
+        <dt>{{.L.T "policy.listeners"}}</dt><dd>{{range $i, $l := $d.Listeners}}{{if $i}}, {{end}}{{$l.Name}}{{else}}{{.L.T "report.all_listeners"}}{{end}}</dd>
+      </dl>
+      <p class="hint">{{.L.T "source.policy_from_group"}} <a href="/groups/{{$source.GroupID}}">{{$source.GroupName}}</a>.</p>
+      <form class="tls-form" method="post" action="/clients/{{$source.ID}}/mode">{{template "csrf" .}}
+        <fieldset class="seg-choice">
+          <legend>{{.L.T "source.mode_legend"}}</legend>
+          <label><input type="radio" name="mode" value="inherit"{{if not $source.Mode}} checked{{end}}{{if not .User.MayEditRules}} disabled{{end}}><span>{{.L.T "mode.inherit"}}</span></label>
+          {{range modes}}<label><input type="radio" name="mode" value="{{.}}"{{if eq . $source.Mode}} checked{{end}}{{if not $.User.MayEditRules}} disabled{{end}}><span>{{$.L.T (printf "mode.%s" .)}}</span></label>{{end}}
+        </fieldset>
+        {{if .User.MayEditRules}}<button>{{.L.T "action.save"}}</button>{{end}}
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="recent-heading">
+      <div class="card-head">
+        <h2 id="recent-heading">{{.L.T "source.recent"}}</h2>
+        <span class="card-links"><a href="/log?client={{$source.Address}}">{{.L.T "nav.log"}}</a></span>
+      </div>
+      {{if $d.Recent}}
+      {{template "reveal" (valuectx . $d.Reveal)}}
+      <div class="table-wrap">
+      <table class="log stream single-host">
+        {{template "loghead" .}}
+        <tbody>{{range $d.Recent}}{{template "logrow" (rowctx $ .)}}{{end}}</tbody>
+      </table>
+      </div>
+      {{template "deliveryhelp" .}}
+      {{else}}<p class="empty">{{.L.T "log.empty"}}</p>{{end}}
+    </section>
+  </div>
+</div>
+{{end}}

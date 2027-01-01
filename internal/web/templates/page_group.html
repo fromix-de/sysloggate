@@ -1,0 +1,112 @@
+{{define "heading"}}{{template "noheading"}}{{end}}
+{{define "content"}}
+{{$d := .Data}}{{$group := $d.Group}}
+<nav class="crumbs" aria-label="{{.L.T "access.crumbs"}}"><a href="/groups">{{.L.T "nav.groups"}}</a> › <span>{{$group.Name}}</span></nav>
+<div class="host-layout">
+  <aside class="host-card">
+    <section class="host-id">
+      <h1>{{$group.Name}}</h1>
+      {{with $group.Description}}<span class="sub">{{.}}</span>{{end}}
+      {{if .User.MayEditRules}}
+      <div class="host-links">
+        <details class="host-rename">
+          <summary>{{.L.T "group.edit"}}</summary>
+          <form class="stack" method="post" action="/groups/{{$group.ID}}">{{template "csrf" .}}
+            <label>{{.L.T "field.name"}} <input type="text" name="name" value="{{$group.Name}}" required maxlength="64"></label>
+            <label>{{.L.T "field.description"}} <input type="text" name="description" value="{{$group.Description}}" maxlength="500"></label>
+            <div class="buttons"><button>{{.L.T "action.save"}}</button></div>
+          </form>
+        </details>
+      </div>
+      {{end}}
+    </section>
+
+    <section>
+      <h2>{{.L.T "nav.clients"}} <span class="count">{{len $d.Members}}</span></h2>
+      {{if $d.Members}}
+      <ul class="side-list scroll">
+        {{range $d.Members}}
+        <li><span><a href="/clients/{{.ID}}">{{.DisplayName}}</a>{{if ne .DisplayName .Address}} <span class="sub mono">{{.Address}}</span>{{end}}{{if .Mode}} <span class="chip plain">{{$.L.T (printf "mode.%s" .Mode)}}</span>{{end}}{{if not .Active}} <span class="chip warn">{{$.L.T "source.state.ended"}}</span>{{end}}</span></li>
+        {{end}}
+      </ul>
+      {{else}}<span class="sub small">{{.L.T "group.no_members"}}</span>{{end}}
+      <span class="hint small">{{.L.T "group.members_hint"}}</span>
+    </section>
+
+    {{if .User.MayEditRules}}
+    <section>
+      <form method="post" action="/groups/{{$group.ID}}/delete" data-confirm="{{.L.T "confirm.delete_group"}}">{{template "csrf" .}}
+        <button class="danger wide"{{if $d.Members}} disabled{{end}}>{{.L.T "group.delete"}}</button>
+      </form>
+      {{if $d.Members}}<span class="hint small">{{.L.T "group.delete_hint"}}</span>{{end}}
+    </section>
+    {{end}}
+  </aside>
+
+  <div class="host-main">
+    <section class="card stack" aria-labelledby="policy-heading">
+      <h2 id="policy-heading">{{.L.T "policy.title"}}</h2>
+      {{if .User.MayEditRules}}
+      <form class="stack" method="post" action="/groups/{{$group.ID}}/policy">{{template "csrf" .}}
+        <div class="decision" role="radiogroup" aria-label="{{.L.T "policy.mode"}}">
+          {{range modes}}
+          <label class="opt">
+            <input type="radio" name="mode" value="{{.}}"{{if eq . $d.Policy.Mode}} checked{{end}}>
+            <span class="opt-main"><strong>{{$.L.T (printf "mode.%s" .)}}</strong><span class="sub">{{$.L.T (printf "mode.%s.help" .)}}</span></span>
+          </label>
+          {{end}}
+        </div>
+        <fieldset class="inline">
+          <legend>{{.L.T "policy.limits"}}</legend>
+          <label>{{.L.T "policy.max_size_field"}} <input type="number" name="max_size" class="num" value="{{$d.Policy.MaxSize}}" min="{{$d.Limits.MinSize}}" max="{{$d.Limits.MaxSize}}" required></label>
+          <label>{{.L.T "policy.rate_limit_field"}} <input type="number" name="rate_limit" class="num" value="{{$d.Policy.RateLimit}}" min="{{$d.Limits.MinRate}}" max="{{$d.Limits.MaxRate}}" required></label>
+        </fieldset>
+        <p class="hint">{{.L.T "policy.limits_hint"}}</p>
+        <div class="buttons"><button class="primary">{{.L.T "action.save"}}</button></div>
+      </form>
+      {{else}}
+      <p>{{.L.T (printf "mode.%s.help" $d.Policy.Mode)}}</p>
+      <dl class="facts"><dt>{{.L.T "policy.mode"}}</dt><dd>{{.L.T (printf "mode.%s" $d.Policy.Mode)}}</dd>{{template "policylimits" .}}</dl>
+      {{end}}
+    </section>
+
+    <section class="card stack" aria-labelledby="profile-heading">
+      <h2 id="profile-heading">{{.L.T "policy.profile"}}</h2>
+      {{if $d.Profile.Key}}
+      <p>{{.L.T "policy.from_profile" $d.Profile.Name}}</p>
+      <p class="hint">{{template "profilehint" (valuectx . $d.Profile)}}</p>
+      {{else}}<p>{{.L.T "policy.custom_hint"}}</p>{{end}}
+      {{if .User.MayEditRules}}
+      <form class="inline" method="post" action="/groups/{{$group.ID}}/profile" data-confirm="{{.L.T "confirm.profile"}}">{{template "csrf" .}}
+        <label>{{.L.T "policy.profile"}} <select name="profile">{{range $d.Profiles}}<option value="{{.Key}}"{{if eq .Key $d.Policy.Profile}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+        <button>{{.L.T "policy.apply_profile"}}</button>
+      </form>
+      {{end}}
+      <p><a href="/profiles">{{.L.T "policy.compare_profiles"}}</a></p>
+    </section>
+
+    <section class="card stack" aria-labelledby="listeners-heading">
+      <h2 id="listeners-heading">{{.L.T "policy.listeners"}}</h2>
+      <p class="hint">{{.L.T "group.listeners_hint"}}</p>
+      {{if $d.Listeners}}
+      {{$off := not .User.MayEditRules}}
+      <form class="stack" method="post" action="/groups/{{$group.ID}}/listeners">{{template "csrf" .}}
+        <label class="choice"><input type="radio" name="scope" value="all"{{if not $d.Allowed}} checked{{end}}{{if $off}} disabled{{end}}> {{.L.T "report.all_listeners"}}</label>
+        <label class="choice"><input type="radio" name="scope" value="selected"{{if $d.Allowed}} checked{{end}}{{if $off}} disabled{{end}}> {{.L.T "group.listeners_selected"}}</label>
+        <div class="indent stack">
+          {{range $d.Listeners}}<label class="choice"><input type="checkbox" name="listener" value="{{.ID}}"{{if contains $d.Allowed .ID}} checked{{end}}{{if $off}} disabled{{end}}> {{.Name}} <span class="sub mono">{{.Endpoint}}</span></label>{{end}}
+        </div>
+        {{if not $off}}<div class="buttons"><button>{{.L.T "action.save"}}</button></div>{{end}}
+      </form>
+      {{else}}<p class="empty">{{.L.T "listener.empty"}}</p>{{end}}
+    </section>
+
+    <section class="card stack" aria-labelledby="targets-heading">
+      <h2 id="targets-heading">{{.L.T "group.targets"}}</h2>
+      {{range $d.Targets}}<p><strong>{{.Name}}</strong> <span class="sub mono">{{.Endpoint}}</span> <span class="sub">{{if .MinSeverity}}{{$.L.T "target.severity_from" .MinSeverity}}{{else}}{{$.L.T "target.all_severities"}}{{end}}</span></p>
+      {{else}}<p class="hint">{{.L.T "group.targets_none"}}</p>{{end}}
+      {{if .User.MayReadSettings}}<p><a href="/settings?tab=targets">{{.L.T "settings.tab.targets"}}</a></p>{{end}}
+    </section>
+  </div>
+</div>
+{{end}}

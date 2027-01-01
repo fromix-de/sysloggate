@@ -1,0 +1,55 @@
+{{define "content"}}
+{{template "logtabs" .}}
+{{with .Data.Client}}<p class="filter-note">{{$.L.T "open.only_host" .}} <a href="/log/open">{{$.L.T "open.all_hosts"}}</a></p>{{end}}
+<h2>{{.L.T "open.unknown"}} <span class="count">{{len .Data.Unknown}}</span></h2>
+<p class="hint">{{.L.T "open.unknown_hint"}}</p>
+{{if .Data.Unknown}}
+{{template "reveal" (valuectx . .Data.Reveal)}}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>{{.L.T "client.address"}}</th><th>{{.L.T "open.latest"}}</th><th class="num">{{.L.T "open.hits"}}</th><th>{{.L.T "open.last"}}</th><th><span class="visually-hidden">{{.L.T "log.decision"}}</span></th></tr></thead>
+  <tbody>
+  {{range .Data.Unknown}}
+    <tr>
+      <td class="mono">{{.Latest.Address}}</td>
+      <td>{{template "logtext" (messagectx $ .Latest)}}</td>
+      <td class="num">{{count $.L .Count}}</td>
+      <td class="mono nowrap">{{datetime .Latest.Time}}</td>
+      <td class="actions">{{if $.User.MayApprove}}
+        <a class="button primary" href="/approve/{{.Latest.ID}}?return_to={{$.Data.ReturnTo}}">{{$.L.T "action.approve"}}</a>
+        <a class="button" href="/approve/{{.Latest.ID}}?decision=ignore&amp;return_to={{$.Data.ReturnTo}}">{{$.L.T "action.ignore"}}</a>{{end}}
+      </td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+{{else}}<p class="empty">{{.L.T "open.unknown_none"}}</p>{{end}}
+
+<h2>{{.L.T "open.discarded"}} <span class="count">{{len .Data.Discarded}}</span></h2>
+<p class="hint">{{.L.T "open.discarded_hint"}}</p>
+{{if .Data.Discarded}}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>{{.L.T "log.client"}}</th><th>{{.L.T "group.title"}}</th><th>{{.L.T "open.reason"}}</th><th class="num">{{.L.T "open.hits"}}</th><th>{{.L.T "open.last"}}</th><th><span class="visually-hidden">{{.L.T "log.decision"}}</span></th></tr></thead>
+  <tbody>
+  {{range .Data.Discarded}}
+    <tr>
+      <td><a href="{{sourcepath .Source}}">{{.Source.DisplayName}}</a>{{if ne .Source.DisplayName .Source.Address}} <span class="sub mono">{{.Source.Address}}</span>{{end}}</td>
+      <td><a href="/groups/{{.Source.GroupID}}">{{.Source.GroupName}}</a></td>
+      <td>{{$.L.T (printf "reason.%s" .Latest.Reason)}}</td>
+      <td class="num">{{count $.L .Count}}</td>
+      <td class="mono nowrap">{{datetime .Latest.Time}}</td>
+      <td class="actions"><a class="button" href="/approve/{{.Latest.ID}}?return_to={{$.Data.ReturnTo}}">{{$.L.T "open.examine"}}</a>{{if $.User.MayApprove}}
+        <form method="post" action="/approve/{{.Latest.ID}}">{{template "csrf" $}}
+          <input type="hidden" name="return_to" value="{{$.Data.ReturnTo}}">
+          <button name="decision" value="settle">{{$.L.T "action.settle"}}</button>
+        </form>{{end}}
+      </td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+{{else}}<p class="empty">{{.L.T "open.discarded_none"}}</p>{{end}}
+{{end}}

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="260" viewBox="-10 0 260 260" role="img" aria-label="syslogGate">
+  <path d="M120 8 222 45C225 132 205 203 120 252C35 203 15 132 18 45Z" fill="#148188"/>
+  <path d="M54 60H84V80H104V60H136V80H156V60H186V106H176V206H64V106H54Z" fill="#fff"/>
+  <path d="M84 206V142A36 36 0 0 1 156 142V206Z" fill="#0C2B30"/>
+  <path d="M106 142H134M106 190H134" stroke="#9BE0E2" stroke-width="13" stroke-linecap="round"/>
+  <path d="M106 166H134" stroke="#FF9D7A" stroke-width="13" stroke-linecap="round"/>
+</svg>

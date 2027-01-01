@@ -1,0 +1,97 @@
+# What syslogGate adds to the common assignment to IT-Grundschutz
+# (systemdoc/grundschutz.yaml in libgate) for the system documentation. The
+# longer manufacturer's statement is COMPLIANCE.md.
+edition: IT-Grundschutz-Kompendium, Edition 2023
+version: 2027-01-01
+modules:
+  - id: SYS.1.1
+    title: Allgemeiner Server
+    requirements:
+      - id: A33
+        level: H
+        chapters: [services, function]
+        system:
+          de: Das Zertifikat der Weboberfläche sowie Zertifikate und Zertifizierungsstellen der TLS-Verbindungen von syslog-ng sind mit Fingerabdruck dokumentiert.
+          en: The certificate of the web interface and the certificates and certificate authorities of the TLS connections of syslog-ng are documented with their fingerprints.
+        operator:
+          de: Festlegung der benötigten Wurzelzertifikate
+          en: Definition of the root certificates required
+  - id: OPS.1.1.5
+    title: Protokollierung
+    requirements:
+      - id: A3
+        level: B
+        chapters: [logging, function]
+        system:
+          de: Protokolldaten werden nur von freigegebenen Absendern und Netzen angenommen; unbekannte und verstummte Absender werden angezeigt.
+          en: Log data is accepted only from approved senders and networks; unknown senders and senders that have fallen silent are shown.
+        operator:
+          de: Protokollierung auf den Systemen einschalten, Prüfintervalle festlegen
+          en: Enable logging on the systems, define the intervals of checks
+      - id: A5
+        level: B
+        chapters: [logging, function]
+        system:
+          de: Einstellbare Aufbewahrungsfristen mit automatischer Löschung in der Datenbank; erkannte sensible Daten werden in der Anzeige geschwärzt, jede Aufdeckung steht im Audit-Log.
+          en: Configurable retention periods with automatic deletion in the database; recognised sensitive data is redacted when shown, and every disclosure is in the audit log.
+        operator:
+          de: Rechtsgrundlage, Festlegung der Fristen, Beteiligung der Personalvertretung
+          en: Legal basis, definition of the periods, involvement of the staff representation
+      - id: A6
+        level: S
+        chapters: [function]
+        system:
+          de: Kontrollierter Übergang vor dem zentralen Speicher mit Weiterleitung an mehrere Ziele und Puffer bei Ausfall eines Ziels
+          en: Controlled gateway in front of the central storage that forwards to several targets and buffers while a target is down
+        operator:
+          de: Zentraler Speicher, Netzsegment, Dimensionierung
+          en: Central storage, network segment, dimensioning
+      - id: A9
+        level: S
+        chapters: [function]
+        system:
+          de: Angenommene Nachrichten werden vereinheitlicht im Format RFC 5424 übergeben. Die unveränderte Originalform wird nicht aufbewahrt.
+          en: Accepted messages are passed on uniformly in the format RFC 5424. The unchanged original form is not kept.
+        operator:
+          de: Auswertung und Aufbewahrung im zentralen System
+          en: Evaluation and retention in the central system
+      - id: A12
+        level: H
+        chapters: [function]
+        system:
+          de: Transport über TLS, auf Wunsch mit gegenseitiger Prüfung der Zertifikate. Die Absicherung jedes Empfängers und Ziels ist aufgeführt.
+          en: Transport over TLS, optionally with mutual verification of the certificates. The protection of every listener and target is listed.
+        operator:
+          de: Verschlüsselte Speicherung und digitale Signatur im zentralen System
+          en: Encrypted storage and digital signature in the central system
+      - id: A13
+        level: H
+        platform: true
+        chapters: [function]
+        system:
+          de: Auf gateOS sind zwei Knoten als Paar mit gemeinsamer Adresse möglich. Nachrichten im Puffer eines ausgefallenen Knotens bleiben bis zu dessen Rückkehr dort.
+          en: On gateOS two nodes can form a pair with a shared address. Messages in the buffer of a failed node stay there until it returns.
+        operator:
+          de: Hochverfügbarkeit der Ziele, Bewertung der verbleibenden Lücken
+          en: High availability of the targets, assessment of the remaining gaps
+  - id: DER.1
+    title: Detektion von sicherheitsrelevanten Ereignissen
+    requirements:
+      - id: A2
+        level: B
+        chapters: [function, changes]
+        system:
+          de: Schwärzung in der Voreinstellung; jede Aufdeckung ist zeitlich begrenzt und im Audit-Log erfasst.
+          en: Redaction by default; every disclosure is limited in time and recorded in the audit log.
+        operator:
+          de: Regelungen zu Datenschutz und Mitbestimmung
+          en: Rules on data protection and co-determination
+      - id: A6
+        level: S
+        chapters: [function, logging]
+        system:
+          de: Hinweise auf Auffälligkeiten je Absender in der Übersicht und in der täglichen Zusammenfassung, sofern eingeschaltet. Keine sofortige Alarmierung
+          en: Notices of anomalies per sender on the overview and in the daily summary, if switched on. No immediate alerting
+        operator:
+          de: Zuständige benennen, Auswertung durchführen
+          en: Name the persons responsible, carry out the evaluation
