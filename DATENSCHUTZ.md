@@ -47,7 +47,7 @@ gelöscht sind.
 |---|---|---|
 | Schwärzung | Benutzernamen, Kennwörter, Token, E-Mail-Adressen, Karten- und Kontonummern erscheinen in der Oberfläche verdeckt. | Erkennt übliche Schreibweisen, nicht alles. IP-Adressen bleiben sichtbar. Gespeicherte und weitergeleitete Daten sind ungeschwärzt. |
 | Aufdecken nur für Administratoren | auf 15 Minuten begrenzt, im Audit-Log vermerkt | kein Vier-Augen-Prinzip |
-| Rollen | Administrator und Betrachter, persönliche Konten | Anmeldung mit Benutzername und Kennwort, auf Wunsch über das eigene Verzeichnis (LDAPS); der zweite Faktor ist je Konto einschaltbar, ab Werk aus |
+| Rollen | Sechs Rollen mit abgestuften Rechten, persönliche Konten | Anmeldung mit Benutzername und Kennwort, auf Wunsch über das eigene Verzeichnis (LDAPS); der zweite Faktor ist je Konto einschaltbar, ab Werk aus |
 | Verschlüsselte Übertragung | Weboberfläche über HTTPS, Protokolldaten auf Wunsch über TLS | UDP und TCP ohne TLS sind unverschlüsselt. |
 | Minimale Rechte: Weboberfläche und syslog-ng laufen mit getrennten Konten ohne root-Rechte | begrenzt die Folgen eines Angriffs | Datenträger und Sicherungen sind nicht verschlüsselt. |
 

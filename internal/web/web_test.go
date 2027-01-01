@@ -20,6 +20,7 @@ import (
 	"github.com/fromix-de/libgate/events"
 	"github.com/fromix-de/libgate/module"
 	corenotify "github.com/fromix-de/libgate/notify"
+	"github.com/fromix-de/libgate/pairstate"
 	core "github.com/fromix-de/libgate/store"
 	"github.com/fromix-de/libgate/webui"
 	"github.com/fromix-de/libgate/webui/webuitest"
@@ -37,6 +38,9 @@ import (
 
 const testPassword = "correct horse battery"
 
+// testVersion is the version shown in the footer.
+var testVersion = "1.2.3"
+
 // fakeController replaces syslog-ng.
 type fakeController struct {
 	checkErr error
@@ -50,18 +54,24 @@ func (c *fakeController) Reload(context.Context) error {
 }
 
 type testEnv struct {
-	problems   []delivery.Problem
-	broker     *events.Broker[[]ingest.View]
-	handler    http.Handler
-	store      *store.Store
-	browsers   *webuitest.Browsers
-	live       *settings.Live
-	controller *fakeController
+	problems    []delivery.Problem
+	targetStats map[int64]store.TargetStats
+	broker      *events.Broker[[]ingest.View]
+	handler     http.Handler
+	store       *store.Store
+	browsers    *webuitest.Browsers
+	live        *settings.Live
+	controller  *fakeController
 	// confFile is the generated configuration.
 	confFile string
 	// certCalls records the helper actions; certStatus is its JSON answer.
 	certCalls  []string
 	certStatus string
+	certs      *tlscert.Service
+	notifier   *corenotify.Service
+	backups    *backup.Service
+	// pair is the pair the node belongs to, nil without one.
+	pair *pairstate.Status
 }
 
 func must[T any](t *testing.T) func(T, error) T {
@@ -93,6 +103,9 @@ func newTestEnvWith(t *testing.T, change func(*config.Config)) *testEnv {
 	cfg.SettingsFile = path.Join(root, "settings.yaml")
 	cfg.Path = path.Join(root, "config.yaml")
 	change(&cfg)
+	if err := os.WriteFile(filepath.FromSlash(cfg.Path), []byte("# test configuration\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	db := must[*store.Store](t)(store.Open(ctx, filepath.Join(t.TempDir(), "test.db"), time.Second))
 	t.Cleanup(func() {
 		if err := db.Close(); err != nil {
@@ -107,12 +120,10 @@ func newTestEnvWith(t *testing.T, change func(*config.Config)) *testEnv {
 	if err != nil {
 		t.Fatal(err)
 	}
-	modules := must[*module.Set](t)(module.Load(nil, module.Env{Logger: logger, Store: db.Store}))
 	live, _, err := settings.Format.Load(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	auth := must[*webui.Authenticator](t)(webui.NewAuthenticator(db.Store, live, nil, logger))
 	// The settings check for paths of the target system, so the directories of
 	// the test are set afterwards.
 	cfg.SyslogNG.ConfDir = path.Join(root, "conf.d")
@@ -123,27 +134,35 @@ func newTestEnvWith(t *testing.T, change func(*config.Config)) *testEnv {
 		}
 	}
 	broker := events.NewBroker[[]ingest.View](4)
-	env := &testEnv{store: db, broker: broker, live: live, controller: &fakeController{},
+	env := &testEnv{store: db, broker: broker, live: live, controller: &fakeController{}, targetStats: map[int64]store.TargetStats{1: {Written: 7}},
 		confFile:   filepath.FromSlash(path.Join(cfg.SyslogNG.ConfDir, cfg.SyslogNG.ConfFileName)),
 		certStatus: `{"slots":{},"bundles":{},"checked_at":"2026-01-01T00:00:00Z"}`}
-	certs := tlscert.NewService(func(_ context.Context, args []string, _ []byte) ([]byte, error) {
+	paired := func() *pairstate.Status { return env.pair }
+	auth := must[*webui.Authenticator](t)(webui.NewAuthenticator(db.Store, live, paired, logger))
+	env.certs = tlscert.NewService(func(_ context.Context, args []string, _ []byte) ([]byte, error) {
 		env.certCalls = append(env.certCalls, args[len(args)-1])
 		return []byte(`{"status":` + env.certStatus + `}`), nil
 	}, cfg.Path)
-	applier := policy.NewApplier(db, cfg, env.controller, certs.Status, logger)
+	applier := policy.NewApplier(db, cfg, env.controller, env.certs.Status, logger)
 	product := Product()
-	renderer := must[*webui.Renderer](t)(webui.NewRenderer(webui.RendererSettings{Product: product, Settings: live, Version: "1.2.3", Status: applier.Status},
+	renderer := must[*webui.Renderer](t)(webui.NewRenderer(webui.RendererSettings{Product: product, Settings: live, Version: testVersion, Status: applier.Status},
 		catalog, logger))
-	notifier := &corenotify.Service{Store: db.Store, Settings: live, Source: notify.Source{Store: db, Live: live}, Service: config.Product.Service,
+	var server *Server
+	modules := must[*module.Set](t)(module.Load(cfg.Modules, module.Env{Product: "sysloggate", Logger: logger, Store: db.Store, Pages: renderer,
+		Reauthenticate: auth.Reauthenticate, Pair: paired,
+		Audit: func(r *http.Request, action, details string) error {
+			return server.Audit(r.Context(), db.Store.Q(), r, action, details)
+		}}))
+	env.backups = &backup.Service{Info: config.Product, Store: db.Store, Settings: live, Dir: t.TempDir(), Logger: logger, Now: time.Now}
+	env.notifier = &corenotify.Service{Store: db.Store, Settings: live, Source: notify.Source{Store: db, Live: live}, Service: config.Product.Service,
 		Catalog: catalog, Hostname: "log01", Logger: logger, Now: time.Now}
-	server := NewServer(Deps{
-		Core: webui.Deps{Product: product, Config: cfg.Base, Settings: live, Store: db.Store, Catalog: catalog, Notifier: notifier,
-			Backups: &backup.Service{Info: config.Product, Store: db.Store, Settings: live, Dir: t.TempDir(), Logger: logger, Now: time.Now},
-			Modules: modules, Renderer: renderer, Auth: auth, Logger: logger, Hostname: "log01", Version: "1.2.3"},
-		Live: live, Certificates: certs, Store: db, Applier: applier, Broker: broker,
+	server = NewServer(Deps{
+		Core: webui.Deps{Product: product, Config: cfg.Base, Settings: live, Store: db.Store, Catalog: catalog, Notifier: env.notifier, Backups: env.backups,
+			Modules: modules, Renderer: renderer, Auth: auth, Logger: logger, Pair: paired, Hostname: "log01", Version: testVersion},
+		Live: live, Certificates: env.certs, Store: db, Applier: applier, Broker: broker,
 		TargetProblems: func() []delivery.Problem { return env.problems },
 		TargetStats: func(context.Context) (map[int64]store.TargetStats, error) {
-			return map[int64]store.TargetStats{1: {Written: 7}}, nil
+			return env.targetStats, nil
 		},
 		PTR: dnsptr.NewWorker(func() dnsptr.Resolver { return dnsptr.Resolver{Server: "127.0.0.1:53", Timeout: time.Second} }, db.Store,
 			dnsptr.WorkerSettings{QueueSize: 1}, logger),
